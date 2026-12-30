@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shopping for a Better World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <button class="icon" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="name" href="#shop">Shopping for a <b>Better World</b></a>
+    <form id="search" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="Search products and brands" placeholder="Search products and brands">
+      <button type="button" class="icon" id="listBtn" aria-label="Paste a list or recipe"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM15 5h3v15H6V5h3M9 12h6M9 16h4"/></svg></button>
+      <button type="button" class="icon" id="scanBtn" aria-label="Scan a barcode"><svg viewBox="0 0 24 24"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M10.5 8v8M13.5 8v8M17 8v8"/></svg></button>
+    </form>
+  </div>
+  <nav id="tabs" aria-label="Sections">
+    <a href="#shop">Shop</a><a href="#learn">Learn</a><a class="later">News + Community</a><a href="#guides">Gift Guides</a><a href="#my">My</a>
+  </nav>
+</header>
+<aside id="menu" hidden></aside>
+<main id="main"></main>
+<footer id="foot"></footer>
+<dialog id="sheet"></dialog>
+<script src="app.js"></script>
+</body>
+</html>

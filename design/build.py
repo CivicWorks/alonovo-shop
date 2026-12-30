@@ -1,0 +1,155 @@
+"""Builds data.json for the design from the live Alonovo API and best sellers read from brands' own stores.
+
+usage: python3 build.py bestsellers.jsonl
+Overall grades use the same rules as the live Alonovo site: average inside a group, average the groups,
+at least 3 groups, an F on a disqualifying issue is an F overall, then graded on a curve.
+"""
+import collections, json, pathlib, re, sys, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+API = 'https://alonovo.cooperation.org/api/'
+HERE = pathlib.Path(__file__).parent
+
+def get(path):
+    with urllib.request.urlopen(path if path.startswith('http') else API + path, timeout=30) as r:
+        return json.load(r)
+
+def every(path):
+    out, url = [], path
+    while url:
+        d = get(url)
+        if isinstance(d, list):
+            return d
+        out += d['results']
+        url = d.get('next')
+        if not url and d.get('page', 0) < d.get('pages', 0):
+            url = f"{path}?page={d['page'] + 1}"
+    return out
+
+def letter(score):
+    e = score + 1e-9
+    for low, step, name in ((.8, 2/30, 'A'), (.3, 1/6, 'B'), (-.1, 2/15, 'C'), (-.5, 2/15, 'D')):
+        if e >= low:
+            return name + ('+' if e >= low + 2*step else '' if e >= low + step else '-')
+    return 'F'
+
+def groups(company, values):
+    found = collections.OrderedDict()
+    for s in company['value_snapshots']:
+        v = values.get(s['value_slug'])
+        if v:
+            found.setdefault(v['display_group'] or v['name'], []).append((s, v))
+    out = []
+    for name, pairs in found.items():
+        fail = any(v['is_disqualifying'] and s['grade'].startswith('F') for s, v in pairs)
+        score = -1 if fail else sum(s['score'] for s, _ in pairs) / len(pairs)
+        out.append({'n': name, 's': round(score, 3), 'g': 'F' if fail else letter(score), 'x': fail,
+                    'i': [{'n': s['value_name'], 'g': s['grade'], 't': s['display_text'], 'u': s['claim_uris']} for s, _ in pairs]})
+    return out
+
+def raw(gs):
+    if any(g['x'] for g in gs):
+        return 'F'
+    return sum(g['s'] for g in gs) / len(gs) if len(gs) >= 3 else None
+
+def curve(score, ranked):
+    if score is None or score == 'F':
+        return score
+    below = sum(1 for n in ranked if n < score - 1e-9)
+    same = sum(1 for n in ranked if abs(n - score) <= 1e-9)
+    place, start = 1 - (below + same/2) / len(ranked), 0
+    for name, share in (('A', .1), ('B', .25), ('C', .35), ('D', .2)):
+        if place < start + share:
+            part = (place - start) / share
+            return name + ('+' if part < 1/3 else '' if part < 2/3 else '-')
+        start += share
+    return 'F'
+
+KINDS = [  # words in the title or the store's own type -> kind, aisle
+    (r'shampoo', 'shampoo', 'Hair'), (r'conditioner|detangle|scalp', 'hair care', 'Hair'),
+    (r'deodorant', 'deodorant', 'Body'), (r'toothpaste', 'toothpaste', 'Body'), (r'body wash', 'body wash', 'Body'),
+    (r'travel pack|daypack|tote', 'bags', 'Bags'), (r'mist|fragrance|glossier you', 'fragrance', 'Fragrance'),
+    (r'baby|babe|bathtime', 'baby gifts', 'Baby'), (r'mascara', 'mascara', 'Makeup'),
+    (r'conceal|undereye', 'concealer', 'Makeup'),
+    (r'brow|blush|bronz|palette|powder|primer|foundation|tint|sponge|brush|lip |makeup|lifter|luminizer', 'makeup', 'Makeup'),
+    (r'serum|essence|peel|repair\b.*serum|drying', 'serum', 'Skin'), (r'cleans|rice wash', 'face wash', 'Skin'),
+    (r'scrub|exfoli|pads', 'face scrub', 'Skin'), (r'mask', 'face mask', 'Skin'),
+    (r'room freshener', 'air freshener', 'Cleaning'), (r'kitchen basics|features collection', 'dish soap', 'Cleaning'),
+    (r'earring', 'earrings', 'Jewelry'), (r'beanie|cap\b|hat\b', 'hats', 'Clothes'),
+    (r't-shirt|shirt|jacket|hoodie|onesie', 'clothes', 'Clothes'), (r'\brug\b', 'rugs', 'Home'), (r'soap', 'soap', 'Body'),
+    (r'candle', 'candles', 'Home'), (r'treats', 'dog treats', 'Pets'), (r'popcorn|munch', 'snacks', 'Snacks'),
+    (r'cream|moistur|butter|balm|lotion|\boil\b|resilience|protector', 'moisturizer', 'Skin'),
+]
+CART = {'Beverages': ('drink mixes', 'Drinks'), 'Jewelry': ('jewelry', 'Jewelry'), 'Apparel': ('clothes', 'Clothes'),
+        'Accessories': ('accessories', 'Clothes'), 'Home Décor': ('home', 'Home'), 'Beauty': ('bath', 'Body'),
+        'Grocery & Gourmet Food': ('snacks', 'Snacks'), 'Pet Supplies': ('dog treats', 'Pets')}
+AISLE = {'snacks': 'Snacks', 'beverages': 'Drinks', 'personal_care': 'Body', 'canned': 'Pantry', 'cleaning': 'Cleaning',
+         'frozen': 'Frozen', 'condiments': 'Pantry', 'dairy': 'Dairy', 'meat': 'Meat', 'cereal': 'Pantry', 'toys': 'Toys',
+         'paper': 'Cleaning', 'bread': 'Pantry', 'alcohol': 'Drinks', 'pet': 'Pets', 'headphones': 'Tech', 'wearables': 'Tech',
+         'kitchen': 'Kitchen', 'tvs': 'Tech', 'streaming': 'Tech', 'gaming': 'Tech', 'phones': 'Tech', 'laptops': 'Tech',
+         'footwear': 'Shoes', 'smart_home': 'Tech', 'apparel': 'Clothes', 'speakers': 'Tech', 'spreads': 'Pantry',
+         'drinkware': 'Kitchen', 'cameras': 'Tech', 'computer_accessories': 'Tech', 'tablets': 'Tech',
+         'home_appliances': 'Home', 'baby': 'Baby', 'batteries': 'Home', 'outdoor': 'Outdoor', 'computers': 'Tech'}
+NAMES = {'footwear': 'shoes', 'apparel': 'clothes'}
+
+def kind(text, default):
+    for pattern, name, aisle in KINDS:
+        if re.search(pattern, text.lower()):
+            return name, aisle
+    return default
+
+def money(x):
+    try:
+        return float(x) or None
+    except (TypeError, ValueError):
+        return None
+
+def main(bestsellers):
+    values = {v['slug']: v for v in every('values/')}
+    companies = every('companies/')
+    gs = {c['id']: groups(c, values) for c in companies}
+    ranked = sorted(s for s in map(raw, gs.values()) if isinstance(s, float))
+    grade = {i: curve(raw(g), ranked) for i, g in gs.items()}
+    by_name = {c['name']: c['id'] for c in companies}
+    brands = {b['brand_name']: by_name[b['company_name']] for b in every('brands/') if b['company_name'] in by_name}
+
+    items = []
+    for line in open(bestsellers):
+        p = json.loads(line)
+        price = max(money(p['price']) or 0, money(p['compare_at_price']) or 0) or None   # regular price, not a past sale
+        if not p['available'] or not price or 'Build Your Own' in p['title'] or p['company'] not in by_name:
+            continue
+        if p['store'] == 'www.thebodyshop.com':     # store's currency not confirmed
+            continue
+        k = kind(f"{p['title']} {p['product_type']}", ('gifts', 'Gifts'))
+        items.append({'t': p['title'], 'b': p['company'], 'c': by_name[p['company']], 'k': k[0], 'a': k[1], 'p': price,
+                      'm': p['image_url'], 'u': p['url'], 'at': p['read_at'][:10], 'r': p['rank'], 'src': 'best'})
+    cats = [c['category'] for c in get('products/categories/')]
+    with ThreadPoolExecutor(3) as pool:
+        rows = [x for r in pool.map(lambda c: every('products/?category=' + urllib.parse.quote(c)), cats) for x in r]
+    for p in {x['id']: x for x in rows}.values():
+        cat = p['category']
+        items.append({'t': p['name'], 'b': p['brand_name'], 'c': p['company_id'],
+                      'k': p['product_type'] or NAMES.get(cat, cat.replace('_', ' ')), 'a': AISLE.get(cat, 'Home'),
+                      'p': money(p['typical_price']), 'm': p['image_url'], 'r': 5, 'src': 'db'})
+    seen = set()
+    for d in every('deals/'):
+        if d['title'] in seen:
+            continue
+        seen.add(d['title'])
+        k = kind(d['title'], CART.get(d['category'], ('home', 'Home')))
+        items.append({'t': d['title'], 'b': d['brand_name'], 'c': None, 'k': k[0], 'a': k[1], 'p': money(d['price']),
+                      'm': d['image_url'], 'u': d['affiliate_url'] or d['url'], 'at': d['last_seen_at'][:10], 'r': 4,
+                      'l': [x for x in d['labels'] if 'Magnet' not in x], 'src': 'maker'})
+    for i, p in enumerate(items):
+        p['id'] = i
+    issues = collections.OrderedDict()
+    for v in values.values():
+        g = issues.setdefault(v['display_group'] or v['name'], [])
+        g.append({'n': v['name'], 'd': v['description']})
+    out = {'companies': {c['id']: {'n': c['name'], 'k': c['ticker'] or c['id'], 'g': grade[c['id']], 'v': gs[c['id']]} for c in companies},
+           'brands': brands, 'items': items, 'issues': issues}
+    (HERE / 'data.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+    print(len(companies), 'companies', len(brands), 'brands', len(items), 'items', collections.Counter(i['a'] for i in items))
+
+main(sys.argv[1])
