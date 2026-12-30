@@ -90,6 +90,7 @@ AISLE = {'snacks': 'Snacks', 'beverages': 'Drinks', 'personal_care': 'Body', 'ca
          'footwear': 'Shoes', 'smart_home': 'Tech', 'apparel': 'Clothes', 'speakers': 'Tech', 'spreads': 'Pantry',
          'drinkware': 'Kitchen', 'cameras': 'Tech', 'computer_accessories': 'Tech', 'tablets': 'Tech',
          'home_appliances': 'Home', 'baby': 'Baby', 'batteries': 'Home', 'outdoor': 'Outdoor', 'computers': 'Tech'}
+NOT_ALLOWED = {'green_america_certified'}   # terms forbid copying the directory without written permission (read 2026-12-30)
 NAMES = {'footwear': 'shoes', 'apparel': 'clothes'}
 
 def kind(text, default):
@@ -98,6 +99,16 @@ def kind(text, default):
             return name, aisle
     return default
 
+def credit(p):
+    """Who took the photo and its license. A photo with neither is left out."""
+    c, url = p['image_credit'], p['image_url'] or ''
+    if c:
+        return {'by': c['author'], 'li': c['license'], 'lu': c['license_url'], 'pg': c['page']}
+    host = re.search(r'images\.(open\w+facts\.org)', url)
+    if host:
+        return {'by': 'Open Food Facts contributors', 'li': 'CC BY-SA 3.0', 'lu': 'https://creativecommons.org/licenses/by-sa/3.0/',
+                'pg': f'https://world.{host[1]}/product/{p["barcode"]}' if p['barcode'] else f'https://world.{host[1]}'}
+
 def money(x):
     try:
         return float(x) or None
@@ -105,7 +116,7 @@ def money(x):
         return None
 
 def main(bestsellers):
-    values = {v['slug']: v for v in every('values/')}
+    values = {v['slug']: v for v in every('values/') if v['slug'] not in NOT_ALLOWED}
     companies = every('companies/')
     gs = {c['id']: groups(c, values) for c in companies}
     ranked = sorted(s for s in map(raw, gs.values()) if isinstance(s, float))
@@ -131,7 +142,7 @@ def main(bestsellers):
         cat = p['category']
         items.append({'t': p['name'], 'b': p['brand_name'], 'c': p['company_id'],
                       'k': p['product_type'] or NAMES.get(cat, cat.replace('_', ' ')), 'a': AISLE.get(cat, 'Home'),
-                      'p': money(p['typical_price']), 'm': p['image_url'], 'r': 5, 'src': 'db'})
+                      'p': money(p['typical_price']), 'm': p['image_url'] if credit(p) else None, 'cr': credit(p), 'r': 5, 'src': 'db'})
     seen = set()
     for d in every('deals/'):
         if d['title'] in seen:

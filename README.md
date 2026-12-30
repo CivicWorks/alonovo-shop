@@ -42,6 +42,8 @@ Menu and footer: about us, team, data deep dive, get involved, media, media kit.
 
 ## Rules
 
+- Only use data we are allowed to have. Each source is recorded with its terms or permission, and every fact keeps its source, so any source can be shown alone or taken out.
+- Every photo carries its credit and license.
 - Affiliate links earn money and never change the order.
 - The grades summarize what other organizations found. Every finding names its source and links to it.
 - Never show a price unless we know it is current: read from the store within the last day.

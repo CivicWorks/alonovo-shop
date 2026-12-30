@@ -157,7 +157,7 @@ async function sources(c, el) {         // live links to where each finding came
 }
 function product(p) {
   const c = company(p), o = owner(p), worse = c?.g && !good(c.g), swaps = worse ? order(D.items.filter(x => x.k === p.k && x.b !== p.b && rank(x) > rank(p) + .05 && (good(company(x)?.g) || facts(x).length))).slice(0, 6) : [];
-  open(`<div class="sheet"><div><div class="pic">${picture(p)}</div></div><div><h1>${esc(p.t)}</h1><div class="by">${esc(p.b)}</div>
+  open(`<div class="sheet"><div><div class="pic">${picture(p)}</div>${p.cr ? `<div class="credit"><a href="${esc(p.cr.pg)}" target="_blank" rel="noopener">Photo: ${esc(p.cr.by)}</a>, ${p.cr.lu ? `<a href="${esc(p.cr.lu)}" target="_blank" rel="noopener">${esc(p.cr.li)}</a>` : esc(p.cr.li)}</div>` : ''}</div><div><h1>${esc(p.t)}</h1><div class="by">${esc(p.b)}</div>
   <div class="act"><span class="price">${usd(p.p)}</span>${buy(p)}<a class="buy alt" href="${near(p)}" target="_blank" rel="noopener">Near me ↗</a><button class="add" data-add="${p.id}" aria-pressed="${saved(p)}" aria-label="Add to a list">${PLUS}</button></div>
   ${p.u ? `<div class="date">${esc(new URL(p.u).hostname.replace('www.', ''))}</div>` : ''}
   ${p.l?.length ? `<div class="bar" style="margin-top:12px">${p.l.map(l => `<span class="fact">${esc(l)}</span>`).join('')}</div>` : ''}
@@ -222,7 +222,7 @@ $('#q').addEventListener('paste', e => { const t = e.clipboardData.getData('text
 $('#sheet').addEventListener('close', () => { cam?.getTracks().forEach(t => t.stop()); cam = null; });
 const LINKS = [['About us', ALONOVO + '/about'], ['Team'], ['Data deep dive', ALONOVO], ['Data sources', ALONOVO + '/admin/browse/'], ['Get involved'], ['Donate'], ['Earned ownership', 'https://demos.linkedtrust.us/i/earned-ownership/'], ['Partnerships'], ['Policy'], ['Media'], ['Media kit'], ['Indie'], ['Local']];
 const links = LINKS.map(([t, u]) => u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : `<span>${t}</span>`).join('');
-$('#menu').innerHTML = `<button class="icon" aria-label="Close menu">${X}</button>` + links; $('#foot').innerHTML = links;
+$('#menu').innerHTML = `<button class="icon" aria-label="Close menu">${X}</button>` + links; $('#foot').innerHTML = links + '<p>Photos and product data: <a href="https://world.openfoodfacts.org">Open Food Facts</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>), <a href="https://commons.wikimedia.org">Wikimedia Commons</a>, and the stores linked. Credit is on each product.</p>';
 const menu = on => { $('#menu').hidden = !on; $('#menuBtn').setAttribute('aria-expanded', on); };
 $('#menuBtn').addEventListener('click', e => { e.stopPropagation(); menu(true); }); $('#menu .icon').addEventListener('click', () => menu(false));
 document.addEventListener('click', e => { if (!$('#menu').hidden && !$('#menu').contains(e.target)) menu(false); });
