@@ -4,7 +4,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const usd = p => p ? '$' + (p % 1 ? p.toFixed(2) : p) : '';
 const store = { get: (k, d) => JSON.parse(localStorage.getItem(k) || 'null') ?? d, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
-const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', X = '<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', BACK = '<svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>', X = '<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>';
 let D, state = { q: '', aisle: '', max: 0 };
 let lists = store.get('lists', [{ n: 'Shopping list', i: [] }, { n: 'Wish list', i: [] }]);
 let cares = store.get('cares', {});     // issue name -> 0 skip, 1 care, 2 most; absent = 1
@@ -22,7 +22,7 @@ function facts(p) {
 }
 function rank(p) {                      // higher is better; follows the person's own values
   const c = company(p);
-  if (!c) return p.l?.length ? .45 : .2;
+  if (!c) return p.l?.length ? .45 : p.src === 'maker' ? .2 : -.1;
   let sum = 0, w = 0;
   for (const v of c.v) { const k = cares[v.n] ?? 1; const f = k === 2 ? 4 : k; sum += v.s * f; w += f; }
   const own = w ? sum / w : 0;
@@ -47,11 +47,13 @@ const finding = i => `<li>${chip(i.g, 'sm')}<div>${esc(i.t)}<small>${esc(i.n)} <
 const findings = (c, n = 99) => `<ul class="finds">${c.v.flatMap(v => v.i).sort((a, b) => a.g < b.g ? -1 : 1).slice(0, n).map(finding).join('')}</ul>`;
 
 /* ---------- search: a kind of thing, a brand, or anything in a name ---------- */
-const SAME = { sneakers: 'shoes', sneaker: 'shoes', shoe: 'shoes', lotion: 'moisturizer', 'face cream': 'moisturizer', skincare: 'skin', backpack: 'bags', bag: 'bags', perfume: 'fragrance', necklace: 'jewelry', earring: 'earrings', shirt: 'clothes', 'dish detergent': 'dish soap', detergent: 'laundry detergent', computer: 'laptops', laptop: 'laptops', phone: 'phones', tv: 'tvs', chips: 'potato chips', pop: 'soda', 'baby shower': 'baby gifts', headphone: 'headphones', earbuds: 'headphones', hat: 'hats', rug: 'rugs', candle: 'candles' };
+const SAME = { grocery: 'groceries', food: 'groceries', cosmetics: 'beauty', sneakers: 'shoes', sneaker: 'shoes', shoe: 'shoes', lotion: 'moisturizer', 'face cream': 'moisturizer', skincare: 'skin', backpack: 'bags', bag: 'bags', perfume: 'fragrance', necklace: 'jewelry', earring: 'earrings', shirt: 'clothes', 'dish detergent': 'dish soap', detergent: 'laundry detergent', computer: 'laptops', laptop: 'laptops', phone: 'phones', tv: 'tvs', chips: 'potato chips', pop: 'soda', 'baby shower': 'baby gifts', headphone: 'headphones', earbuds: 'headphones', hat: 'hats', rug: 'rugs', candle: 'candles' };
 function find(q) {
   q = plain(q.trim()); q = SAME[q] || q;
   const words = q.split(/\s+/), names = [...new Set([...Object.keys(D.brands), ...D.items.map(p => p.b), ...Object.values(D.companies).map(c => c.n)])];
   const brand = q.length > 2 && (names.find(b => plain(b) === q) || q.length > 3 && names.filter(b => plain(b).startsWith(q)).sort((a, b) => a.length - b.length)[0]);
+  const group = Object.keys(GROUPS).find(g => g.toLowerCase() === q);
+  if (group) { const all = mix(D.items.filter(p => GROUPS[group].includes(p.a) && (p.m || p.u))); return { items: [...all.filter(shown), ...order(all.filter(p => !shown(p)))], kind: q, mixed: true }; }
   const kindHit = D.items.filter(p => p.k === q || p.a.toLowerCase() === q);
   const text = D.items.filter(p => { const s = plain(`${p.t} ${p.b} ${p.k} ${p.a} ${(p.l || []).join(' ')} ${company(p)?.n || ''}`); return words.every(w => s.includes(w)); });
   if (kindHit.length) { const near = new Set(kindHit.map(p => p.a)); return { items: [...new Set([...kindHit, ...text.filter(p => near.has(p.a))])], kind: q }; }
@@ -103,10 +105,15 @@ function mix(a) {                       // best sellers from every aisle, no bra
 
 /* ---------- pages ---------- */
 const budget = () => `<div class="bar line">${[0, 10, 25, 50, 100].map(m => `<button class="chip" data-max="${m}" aria-pressed="${state.max === m}">${m ? 'Under $' + m : 'Any price'}</button>`).join('')}</div>`;
+const GROUPS = { Groceries: ['Snacks', 'Drinks', 'Pantry', 'Dairy', 'Meat', 'Frozen'], Beauty: ['Skin', 'Makeup', 'Hair', 'Body', 'Fragrance'] };
+const groupOf = a => Object.keys(GROUPS).find(g => g === a || GROUPS[g].includes(a));
 function aisles() {
   const pics = new Map(); mix(D.items.filter(p => p.m && shown(p))).forEach(p => pics.has(p.a) || pics.set(p.a, p.m));
   D.items.forEach(p => p.m && !pics.has(p.a) && pics.set(p.a, p.m));
-  return `<div class="aisles">${[...pics].map(([a, m]) => `<button data-q="${a}" aria-pressed="${state.q.toLowerCase() === a.toLowerCase()}"><img src="${esc(m)}" alt="" loading="lazy">${a}</button>`).join('')}</div>`;
+  const circle = (a, m, on) => `<button data-q="${a}" aria-pressed="${on}"><img src="${esc(m)}" alt="" loading="lazy">${a}</button>`, picOf = a => pics.get(a) || pics.get(GROUPS[a]?.find(x => pics.has(x)));
+  const now = [...Object.keys(GROUPS), ...pics.keys()].find(a => a.toLowerCase() === plain(state.q)), g = now && groupOf(now);
+  if (g) return `<div class="aisles"><button data-all><span class="all">${BACK}</span>All</button>${[g, ...GROUPS[g]].filter(picOf).map(a => circle(a, picOf(a), a === now)).join('')}</div>`;
+  return `<div class="aisles">${[...Object.keys(GROUPS), ...[...pics.keys()].filter(a => !groupOf(a))].map(a => circle(a, picOf(a), a === now)).join('')}</div>`;
 }
 function shop() {
   if (!state.q) return aisles() + budget() + `<div class="grid">${inBudget(mix(D.items.filter(p => p.m && shown(p)))).slice(0, 60).map(card).join('')}</div>`;
@@ -118,7 +125,7 @@ function shop() {
       + (r.items.length ? `<h2>${esc(r.brand)}</h2><div class="grid">${r.items.map(card).join('')}</div>` : '');
   }
   const kind = r.kind || state.q;
-  return (D.items.some(p => p.a.toLowerCase() === state.q.toLowerCase()) ? aisles() : '') + budget() + ladder(kind) + `<div class="grid">${inBudget(order(r.items)).slice(0, 80).map(card).join('') || `<a class="buy" target="_blank" rel="noopener" href="https://www.google.com/search?udm=28&q=${encodeURIComponent(state.q)}">${esc(state.q)} ↗</a>`}</div>`;
+  return (r.mixed || D.items.some(p => p.a.toLowerCase() === state.q.toLowerCase()) ? aisles() : '') + budget() + ladder(kind) + `<div class="grid">${inBudget(r.mixed ? r.items : order(r.items)).slice(0, 80).map(card).join('') || `<a class="buy" target="_blank" rel="noopener" href="https://www.google.com/search?udm=28&q=${encodeURIComponent(state.q)}">${esc(state.q)} ↗</a>`}</div>`;
 }
 function learn() {
   return Object.entries(D.issues).map(([n, parts]) => {
@@ -187,9 +194,10 @@ function draw() {
 function search(q) { state.q = q; $('#q').value = q; if (location.hash !== '#shop' && location.hash) location.hash = 'shop'; else draw(); if ($('#sheet').open) $('#sheet').close(); scrollTo(0, 0); }
 const save = () => { store.set('lists', lists); store.set('cares', cares); };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-q],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
+  const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
   const d = b.dataset, two = s => s.split(':').map(Number);
   if (d.q) search(state.q === d.q ? '' : d.q);
+  else if ('all' in d) search('');
   else if (d.open) product(D.items[d.open]);
   else if (d.add) pick(+d.add);
   else if (d.put) { const [n, id] = two(d.put), l = lists[n], at = l.i.findIndex(x => x.id === id); at < 0 ? l.i.push({ id }) : l.i.splice(at, 1); save(); b.setAttribute('aria-pressed', at < 0); document.querySelectorAll(`main [data-add="${id}"]`).forEach(x => x.setAttribute('aria-pressed', saved({ id }))); }

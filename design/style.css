@@ -24,6 +24,7 @@ h1{font-size:28px;line-height:1.15;margin:4px 0 14px;font-weight:800;letter-spac
 .aisles{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
 .aisles button{background:none;border:0;padding:0;width:82px;flex:none;font-weight:600;font-size:14px;text-align:center}
 .aisles img{width:76px;height:76px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 6px;border:3px solid var(--line);background:#fff}
+.all{width:76px;height:76px;border-radius:50%;margin:0 auto 6px;border:3px solid var(--line);display:grid;place-items:center;color:var(--teal)}
 .aisles button:hover img,.aisles [aria-pressed=true] img{border-color:var(--gold)}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
 .line{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.line .chip{flex:none}
