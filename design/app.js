@@ -89,9 +89,9 @@ function planPage() {
 }
 /* ---------- the good a list does, in facts ---------- */
 function tally(l) {
-  const sums = new Map(), add = (k, p, done) => { const s = sums.get(k) || { all: 0, got: 0, n: 0 }; s.n++; s.all += p.p || 0; if (done) s.got += p.p || 0; sums.set(k, s); };
+  const sums = new Map(), add = (k, p, done) => { const s = sums.get(k) || { n: 0, did: 0 }; s.n++; if (done) s.did++; sums.set(k, s); };
   l.i.forEach(x => { const p = D.items[x.id]; if (!p) return; if (good(company(p)?.g)) add('A and B companies', p, x.done); facts(p).forEach(f => add(f, p, x.done)); });
-  return sums.size ? `<div class="tally">${[...sums].sort((a, b) => b[1].all - a[1].all).slice(0, 6).map(([k, s]) => `<div style="--on:${s.all ? Math.round(100 * s.got / s.all) : 0}%"><b>${usd(Math.round(s.all * 100) / 100) || s.n}</b>${esc(k)}</div>`).join('')}</div>` : '';
+  return sums.size ? `<div class="tally">${[...sums].sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([k, s]) => `<div style="--on:${Math.round(100 * s.did / s.n)}%"><b>${s.n}</b>${esc(k)}</div>`).join('')}</div>` : '';
 }
 const order = a => a.slice().sort((x, y) => rank(y) - rank(x) || !!y.m - !!x.m || x.r - y.r);
 const inBudget = a => state.max ? a.filter(p => p.p && p.p <= state.max) : a;
@@ -104,7 +104,7 @@ function mix(a) {                       // best sellers from every aisle, no bra
 }
 
 /* ---------- pages ---------- */
-const budget = () => `<div class="bar line">${[0, 10, 25, 50, 100].map(m => `<button class="chip" data-max="${m}" aria-pressed="${state.max === m}">${m ? 'Under $' + m : 'Any price'}</button>`).join('')}</div>`;
+const budget = () => !D.items.some(p => p.p) ? '' : `<div class="bar line">${[0, 10, 25, 50, 100].map(m => `<button class="chip" data-max="${m}" aria-pressed="${state.max === m}">${m ? 'Under $' + m : 'Any price'}</button>`).join('')}</div>`;
 const GROUPS = { Groceries: ['Snacks', 'Drinks', 'Pantry', 'Dairy', 'Meat', 'Frozen'], Beauty: ['Skin', 'Makeup', 'Hair', 'Body', 'Fragrance'] };
 const groupOf = a => Object.keys(GROUPS).find(g => g === a || GROUPS[g].includes(a));
 function aisles() {
@@ -134,7 +134,7 @@ function learn() {
   }).join('');
 }
 const GUIDES = [['For kids', p => /baby|kid|onesie|child/i.test(p.t + p.k) || p.a === 'Toys'], ['Style and jewelry', p => ['Jewelry', 'Clothes', 'Bags', 'Shoes'].includes(p.a)], ['Self-care', p => ['Skin', 'Fragrance', 'Body'].includes(p.a)], ['Home and kitchen', p => ['Home', 'Kitchen'].includes(p.a)], ['Gifts with purpose', p => (p.l || []).some(l => /Indigenous|Women|LGBT|BIPOC|Disabled/.test(l))], ['Stocking stuffers under $15', p => p.p && p.p < 15 && ['Jewelry', 'Body', 'Makeup', 'Snacks', 'Toys', 'Skin'].includes(p.a)]];
-const guides = () => GUIDES.map(([n, f]) => `<h2>${n}</h2><div class="row">${mix(D.items.filter(p => p.m && p.p && shown(p) && f(p))).slice(0, 16).map(card).join('')}</div>`).join('');
+const guides = () => GUIDES.filter(([, f]) => D.items.some(f)).map(([n, f]) => `<h2>${n}</h2><div class="row">${mix(D.items.filter(p => p.m && shown(p) && f(p))).slice(0, 16).map(card).join('')}</div>`).join('');
 function listView(l, n, guest) {
   return `<section class="list" data-list="${n}"><div class="lh">${guest ? `<h1>${esc(l.n)}</h1>` : `<input value="${esc(l.n)}" aria-label="List name" data-rename="${n}"><button class="chip" data-share="${n}">Share</button><button class="chip" onclick="print()">Print</button>`}</div>${tally(l)}
   ${l.i.map(x => ({ x, p: D.items[x.id] })).filter(o => o.p).map(({ x, p }) => `<div class="li"><input type="checkbox" ${x.done ? 'checked' : ''} data-done="${n}:${p.id}" aria-label="Got it">${p.m ? `<img src="${esc(p.m)}" alt="">` : ''}<div><b>${esc(p.t)}</b><div class="by">${esc(p.b)} ${usd(p.p)} · <a href="${near(p)}" target="_blank" rel="noopener">Near me ↗</a></div></div><span class="tag">${tag(p)}</span>${buy(p)}${guest ? '' : `<button class="add" data-drop="${n}:${p.id}" aria-label="Remove">${X}</button>`}</div>`).join('')}</section>`;
@@ -159,7 +159,7 @@ function product(p) {
   const c = company(p), o = owner(p), worse = c?.g && !good(c.g), swaps = worse ? order(D.items.filter(x => x.k === p.k && x.b !== p.b && rank(x) > rank(p) + .05 && (good(company(x)?.g) || facts(x).length))).slice(0, 6) : [];
   open(`<div class="sheet"><div><div class="pic">${picture(p)}</div></div><div><h1>${esc(p.t)}</h1><div class="by">${esc(p.b)}</div>
   <div class="act"><span class="price">${usd(p.p)}</span>${buy(p)}<a class="buy alt" href="${near(p)}" target="_blank" rel="noopener">Near me ↗</a><button class="add" data-add="${p.id}" aria-pressed="${saved(p)}" aria-label="Add to a list">${PLUS}</button></div>
-  ${p.u ? `<div class="date">${esc(new URL(p.u).hostname.replace('www.', ''))}, ${esc(p.at)}</div>` : ''}
+  ${p.u ? `<div class="date">${esc(new URL(p.u).hostname.replace('www.', ''))}</div>` : ''}
   ${p.l?.length ? `<div class="bar" style="margin-top:12px">${p.l.map(l => `<span class="fact">${esc(l)}</span>`).join('')}</div>` : ''}
   ${c ? `<div class="own">${chip(c.g)}<span>${esc(c.n)}</span></div>${o && o !== c ? `<div class="own" style="border:0;padding-top:10px">${chip(o.g)}<span>Owned by ${esc(o.n)}</span></div>` : ''}${findings(c)}<p><a href="${ALONOVO}/company/${encodeURIComponent(c.k)}" target="_blank" rel="noopener">All the data on Alonovo ↗</a></p>` : ''}
   </div></div>${swaps.length ? `<div style="padding:0 24px 24px"><h2 style="margin-top:0">Better ${esc(p.k)}</h2><div class="row">${swaps.map(card).join('')}</div></div>` : ''}`);
@@ -228,4 +228,8 @@ $('#menuBtn').addEventListener('click', e => { e.stopPropagation(); menu(true); 
 document.addEventListener('click', e => { if (!$('#menu').hidden && !$('#menu').contains(e.target)) menu(false); });
 document.addEventListener('keydown', e => e.key === 'Escape' && menu(false));
 addEventListener('hashchange', () => { if (!['', '#shop'].includes(location.hash)) $('#q').value = state.q = ''; draw(); scrollTo(0, 0); });
-fetch('data.json').then(r => r.json()).then(d => { D = d; draw(); });
+const DAY = 864e5;                      // a price is shown only if it was read from the store within a day
+fetch('data.json').then(r => r.json()).then(d => {
+  D = d; D.items.forEach(p => { if (!(p.p && p.u && p.at && Date.now() - Date.parse(p.at) < DAY)) p.p = null; });
+  draw();
+});

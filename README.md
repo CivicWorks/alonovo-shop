@@ -44,6 +44,7 @@ Menu and footer: about us, team, data deep dive, get involved, media, media kit.
 
 - Affiliate links earn money and never change the order.
 - The grades summarize what other organizations found. Every finding names its source and links to it.
+- Never show a price unless we know it is current: read from the store within the last day.
 - Fewer than 3 issues covered: no overall grade. Show the finding itself (B Corp, cruelty-free) or "?".
 - A swap is offered only to a brand with a better grade or a named finding.
 - A web page that works on a phone first, an app later.
@@ -63,4 +64,4 @@ A working design with real products, not the production site. `python3 build.py 
 | Barcode number lookup, live | Camera scanning on iPhone, or tested on any phone |
 | Paste a list or recipe, best pick per line | Live search beyond our own data |
 | Lists, share link, print | Accounts: lists stay in the browser |
-| What each list did, in dollars | Current prices: store prices are from November 2026 |
+| What each list did, counted by item | Prices: none shown until they come live from the stores |

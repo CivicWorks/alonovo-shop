@@ -44,6 +44,7 @@ h1{font-size:28px;line-height:1.15;margin:4px 0 14px;font-weight:800;letter-spac
 .t{font-weight:600;margin:10px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .by{color:var(--soft);font-size:14px}
 .act{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:9px}.price{font-weight:800;font-size:18px;margin-right:auto}
+.price:empty{display:none}.price:empty~.buy{flex:1;text-align:center}.sheet .price:empty~.buy{flex:none}
 .buy{background:var(--teal);color:#fff;text-decoration:none;border:0;border-radius:11px;padding:9px 14px;font-weight:700;white-space:nowrap}.buy:hover{background:#075f5e}
 .buy.alt{background:var(--wash);color:var(--teal)}
 .add{border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:7px;line-height:0;color:var(--teal)}.add svg{width:20px;height:20px}
