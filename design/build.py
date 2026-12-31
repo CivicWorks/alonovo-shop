@@ -66,7 +66,8 @@ def curve(score, ranked):
         start += share
     return 'F'
 
-ICE = json.loads((HERE / 'ice.json').read_text())   # from ice.py; direct work is an automatic F, the rest is averaged in
+# ice.json: federal contracts, from ice.py. ice_news.json: news reports, quoted, collected by hand
+ICE = json.loads((HERE / 'ice.json').read_text()) | json.loads((HERE / 'ice_news.json').read_text())   # direct work is an automatic F, the rest is averaged in
 D_TO_F = {'Tobacco', 'Private prisons'}       # never better than D+, and no curve, so better and worse still differ
 ISSUES = 2                                    # issues checked before a company gets an overall grade
 GROUP = {'low_wage_100': 'Worker Rights'}     # measures that belong to a group they are not in yet on Alonovo

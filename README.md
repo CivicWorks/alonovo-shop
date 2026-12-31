@@ -59,6 +59,7 @@ Menu and footer: about us, team, data deep dive, get involved, media, media kit.
 - **Running detention or deportation for ICE is an automatic F:** prisons, flights, tracking people down for removal. Nothing else is automatic.
 - **Other ICE contracts are averaged in.** How much they weigh is not settled.
 - **Every company with ICE contracts carries a label.** It opens what each contract is for, in the government's own words, with a link to the record. We want people to learn about it.
+- **Where there is no contract, news reports are quoted word for word,** with date, source and the company's own answer.
 - **Tobacco and private prisons run from D to F,** so the better and worse ones can be told apart. Being a prison company is not an automatic F; running detention for ICE is.
 - **2 issues checked** are enough for an overall grade.
 - **Average inside a group of measures, then average the groups.** Low-Wage 100 belongs inside Worker Rights. Low-wage jobs are not bad in themselves.

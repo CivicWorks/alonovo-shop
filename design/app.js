@@ -41,18 +41,19 @@ const near = p => 'https://www.google.com/maps/search/' + encodeURIComponent(p.t
 const saved = p => lists.some(l => l.i.some(x => x.id === p.id));
 const picture = p => p.m ? `<img src="${esc(p.m)}" alt="" loading="lazy">` : `<b>${esc(p.b)}</b>`;
 const buy = p => `<a class="buy ${p.u ? '' : 'alt'}" href="${esc(where(p))}" target="_blank" rel="noopener ${p.src === 'maker' ? 'sponsored' : ''}">${p.u ? 'Buy' : 'Find'} ↗</a>`;
-const card = p => `<article class="card"><button class="pic" data-open="${p.id}" aria-label="${esc(p.t)}">${picture(p)}</button><span class="tag">${tag(p)}${company(p)?.ice || owner(p)?.ice ? '<span class="ice">ICE contracts</span>' : ''}</span>
+const card = p => `<article class="card"><button class="pic" data-open="${p.id}" aria-label="${esc(p.t)}">${picture(p)}</button><span class="tag">${tag(p)}${company(p)?.ice || owner(p)?.ice ? `<span class="ice">${esc(iceWord(company(p)?.ice || owner(p).ice))}</span>` : ''}</span>
   <div class="t">${esc(p.t)}</div><div class="by">${esc(p.t.startsWith(p.b) ? owner(p)?.n || '' : p.b)}</div>
   <div class="act"><span class="price">${usd(p.p)}</span>${buy(p)}<button class="add" data-add="${p.id}" aria-pressed="${saved(p)}" aria-label="Add to a list">${PLUS}</button></div></article>`;
-const iceLabel = c => c?.ice ? `<button class="ice ${c.ice.kind}" data-ice="${esc(c.k)}">${c.ice.kind === 'direct' ? 'ICE detention and deportation' : 'ICE contracts'}</button>` : '';
+const iceWord = i => i.label || (i.kind === 'direct' ? 'ICE detention and deportation' : 'ICE contracts');
+const iceLabel = c => c?.ice ? `<button class="ice ${c.ice.kind}" data-ice="${esc(c.k)}">${esc(iceWord(c.ice))}</button>` : '';
 const big = n => n >= 1e9 ? '$' + (n / 1e9).toFixed(1) + ' billion' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + ' million' : '$' + Math.round(n).toLocaleString('en-US');
-const iceList = kind => Object.values(D.companies).filter(c => c.ice?.kind === kind).sort((a, b) => b.ice.paid - a.ice.paid);
+const iceList = kind => Object.values(D.companies).filter(c => c.ice?.kind === kind).sort((a, b) => (b.ice.paid || 0) - (a.ice.paid || 0));
 const iceRow = c => `<button data-ice="${esc(c.k)}">${esc(c.n)}${c.ice.paid > 0 ? ` <span>${big(c.ice.paid)}</span>` : ''}</button>`;
-const iceAll = () => `<h2>ICE detention and deportation</h2><div class="ladder wrap">${iceList('direct').map(iceRow).join('')}</div><h2>Other ICE contracts</h2><div class="ladder wrap">${iceList('indirect').map(iceRow).join('')}</div><div class="date">Committed since October 2024, <a href="https://www.usaspending.gov" target="_blank" rel="noopener">usaspending.gov ↗</a></div>`;
+const iceAll = () => `<h2>ICE detention and deportation</h2><div class="ladder wrap">${iceList('direct').map(iceRow).join('')}</div><h2>Other ICE contracts</h2><div class="ladder wrap">${iceList('indirect').map(iceRow).join('')}</div><h2>ICE at its stores</h2><div class="ladder wrap">${iceList('stores').map(iceRow).join('')}</div><div class="date">Committed since October 2024, <a href="https://www.usaspending.gov" target="_blank" rel="noopener">usaspending.gov ↗</a></div>`;
 function iceSheet(k) {
   const c = Object.values(D.companies).find(c => String(c.k) === k), i = c.ice;
-  open(`<div class="sheet one"><div><div class="own" style="border:0;padding:0">${chip(c.g, 'big')}<div><h1>${esc(c.n)}</h1><div class="by">${i.kind === 'direct' ? 'ICE detention and deportation' : 'ICE contracts'}${i.paid > 0 ? `, ${big(i.paid)} since October 2024` : ''}</div></div></div>
-  <ul class="awards">${i.awards.map(w => `<li><b>${big(w.usd)}</b><div><q>${esc(w.what)}</q><small>${esc(w.from)} to ${esc(w.until)} <span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">usaspending.gov ↗</a></span></small></div></li>`).join('')}</ul>${iceAll()}</div></div>`);
+  open(`<div class="sheet one"><div><div class="own" style="border:0;padding:0">${chip(c.g, 'big')}<div><h1>${esc(c.n)}</h1><div class="by">${esc(iceWord(i))}${i.paid > 0 ? `, ${big(i.paid)} since October 2024` : ''}</div></div></div>
+  <ul class="awards">${(i.quotes || []).map(w => `<li><b>${esc(w.on)}</b><div>“${esc(w.q)}”<small><span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.by)} ↗</a></span></small></div></li>`).join('')}${(i.awards || []).map(w => `<li><b>${big(w.usd)}</b><div><q>${esc(w.what)}</q><small>${esc(w.from)} to ${esc(w.until)} <span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">usaspending.gov ↗</a></span></small></div></li>`).join('')}</ul>${iceAll()}</div></div>`);
 }
 const against = c => c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<div class="by">Compared with ${c.n2 - 1} others in ${esc(c.c)}</div>` : '';
 const finding = i => `<li>${chip(i.g, 'sm')}<div>${esc(i.t)}<small>${esc(i.n)} <span class="src" data-u="${esc(i.u.join(' '))}"></span></small></div></li>`;
