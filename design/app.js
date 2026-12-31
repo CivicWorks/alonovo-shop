@@ -44,7 +44,7 @@ const buy = p => `<a class="buy ${p.u ? '' : 'alt'}" href="${esc(where(p))}" tar
 const card = p => `<article class="card"><button class="pic" data-open="${p.id}" aria-label="${esc(p.t)}">${picture(p)}</button><span class="tag">${tag(p)}</span>
   <div class="t">${esc(p.t)}</div><div class="by">${esc(p.t.startsWith(p.b) ? owner(p)?.n || '' : p.b)}</div>
   <div class="act"><span class="price">${usd(p.p)}</span>${buy(p)}<button class="add" data-add="${p.id}" aria-pressed="${saved(p)}" aria-label="Add to a list">${PLUS}</button></div></article>`;
-const against = c => c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<div class="by">${esc(c.c)}, 1 of ${c.n2}</div>` : '';
+const against = c => c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<div class="by">Compared with ${c.n2 - 1} others in ${esc(c.c)}</div>` : '';
 const finding = i => `<li>${chip(i.g, 'sm')}<div>${esc(i.t)}<small>${esc(i.n)} <span class="src" data-u="${esc(i.u.join(' '))}"></span></small></div></li>`;
 const findings = (c, n = 99) => `<ul class="finds">${c.v.flatMap(v => v.i).sort((a, b) => a.g < b.g ? -1 : 1).slice(0, n).map(finding).join('')}</ul>`;
 
