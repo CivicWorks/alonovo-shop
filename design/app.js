@@ -222,7 +222,10 @@ function draw() {
   $('#main').innerHTML = page === 'list' ? guest(h.slice(5)) : (PAGES[page] || shop)();
   document.querySelectorAll('#tabs a').forEach(a => a.getAttribute('href') === '#' + (page === 'plan' ? 'shop' : page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
-function search(q) { state.q = q; $('#q').value = q; if (location.hash !== '#shop' && location.hash) location.hash = 'shop'; else draw(); if ($('#sheet').open) $('#sheet').close(); scrollTo(0, 0); }
+// a search is a copyable address: /?q=cotton+bras (reload, back and shared links keep it)
+const urlQ = () => new URLSearchParams(location.search).get('q') || '';
+const qUrl = q => q ? '/?' + new URLSearchParams({ q }) : '/';
+function search(q) { state.q = q; $('#q').value = q; history.pushState(null, '', qUrl(q)); draw(); if ($('#sheet').open) $('#sheet').close(); scrollTo(0, 0); }
 const save = () => { store.set('lists', lists); store.set('cares', cares); };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep],[data-filter],[data-curve],[data-ice]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
@@ -249,7 +252,7 @@ document.addEventListener('change', async e => { if (e.target.id === 'planFile' 
 let planning;
 document.addEventListener('input', e => { if (e.target.id === 'plan') { plan = e.target.value; store.set('plan', plan); clearTimeout(planning); planning = setTimeout(() => { const at = e.target.selectionStart; draw(); $('#plan').focus(); $('#plan').setSelectionRange(at, at); }, 350); } if (e.target.dataset.rename) { lists[e.target.dataset.rename].n = e.target.value; save(); } });
 document.addEventListener('submit', e => { e.preventDefault(); e.target.id === 'code' ? lookup($('#code input').value) : ($('#q').blur(), search($('#q').value)); });
-let typing; $('#q').addEventListener('input', e => { clearTimeout(typing); typing = setTimeout(() => { state.q = e.target.value; if (!['', '#shop'].includes(location.hash)) location.hash = 'shop'; else draw(); }, 140); });
+let typing; $('#q').addEventListener('input', e => { clearTimeout(typing); typing = setTimeout(() => { state.q = e.target.value; history.replaceState(null, '', qUrl(state.q)); draw(); }, 140); });
 $('#scanBtn').addEventListener('click', scanner);
 $('#listBtn').addEventListener('click', () => { location.hash = 'plan'; });
 $('#q').addEventListener('paste', e => { const t = e.clipboardData.getData('text'); if (/\n.*\S/.test(t.trim())) { e.preventDefault(); plan = t; store.set('plan', t); location.hash = 'plan'; if (location.hash === '#plan') draw(); } });
@@ -261,9 +264,10 @@ const menu = on => { $('#menu').hidden = !on; $('#menuBtn').setAttribute('aria-e
 $('#menuBtn').addEventListener('click', e => { e.stopPropagation(); menu(true); }); $('#menu .icon').addEventListener('click', () => menu(false));
 document.addEventListener('click', e => { if (!$('#menu').hidden && !$('#menu').contains(e.target)) menu(false); });
 document.addEventListener('keydown', e => e.key === 'Escape' && menu(false));
-addEventListener('hashchange', () => { if (!['', '#shop'].includes(location.hash)) $('#q').value = state.q = ''; draw(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { if (!['', '#shop'].includes(location.hash)) { $('#q').value = state.q = ''; history.replaceState(null, '', '/' + location.hash); } draw(); scrollTo(0, 0); });
+addEventListener('popstate', () => { $('#q').value = state.q = urlQ(); draw(); });
 const DAY = 864e5;                      // a price is shown only if it was read from the store within a day
 fetch(API + 'shop/').then(r => r.json()).then(d => {
   D = d; D.items.forEach(p => { if (!(p.p && p.u && p.at && Date.now() - Date.parse(p.at) < DAY)) p.p = null; });
-  applyCurve(); draw();
+  $('#q').value = state.q = urlQ(); applyCurve(); draw();
 });
