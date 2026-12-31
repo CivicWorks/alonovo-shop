@@ -55,7 +55,7 @@ function iceSheet(k) {
   open(`<div class="sheet one"><div><div class="own" style="border:0;padding:0">${chip(c.g, 'big')}<div><h1>${esc(c.n)}</h1><div class="by">${esc(iceWord(i))}${i.paid > 0 ? `, ${big(i.paid)} since October 2024` : ''}</div></div></div>
   <ul class="awards">${(i.quotes || []).map(w => `<li><b>${esc(w.on)}</b><div>“${esc(w.q)}”<small><span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.by)} ↗</a></span></small></div></li>`).join('')}${(i.awards || []).map(w => `<li><b>${big(w.usd)}</b><div><q>${esc(w.what)}</q><small>${esc(w.from)} to ${esc(w.until)} <span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">usaspending.gov ↗</a></span></small></div></li>`).join('')}</ul>${iceAll()}</div></div>`);
 }
-const against = c => c?.from ? `<div class="by">Grade of its owner, ${esc(D.companies[c.from]?.n || '')}: too few findings of its own</div>` : c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<div class="by">Compared with ${c.n2 - 1} others in ${esc(c.c)}</div>` : '';
+const against = c => !c?.from && c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<div class="by">Compared with ${c.n2 - 1} others in ${esc(c.c)}</div>` : '';
 const finding = i => `<li>${chip(i.g, 'sm')}<div>${esc(i.t)}<small>${esc(i.n)} <span class="src" data-u="${esc(i.u.join(' '))}"></span></small></div></li>`;
 const byGrade = (a, b) => a.g < b.g ? -1 : 1;
 // every finding is shown and counts; findings in the same group are shown together under the group's own grade
