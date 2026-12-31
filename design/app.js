@@ -72,7 +72,11 @@ function find(q) {
   const group = Object.keys(GROUPS).find(g => g.toLowerCase() === q);
   if (group) { const all = mix(D.items.filter(p => GROUPS[group].includes(p.a) && (p.m || p.u))); return { items: [...all.filter(shown), ...order(all.filter(p => !shown(p)))], kind: q, mixed: true }; }
   const kindHit = D.items.filter(p => p.k === q || p.a.toLowerCase() === q);
-  const text = D.items.filter(p => { const s = plain(`${p.t} ${p.b} ${p.k} ${p.a} ${(p.l || []).join(' ')} ${company(p)?.n || ''}`); return words.every(w => s.includes(w)); });
+  // whole words first ("bra" finds bras, not Conagra Brands); any part of a word only when nothing matches whole
+  const said = p => ' ' + plain(`${p.t} ${p.b} ${p.k} ${p.a} ${(p.l || []).join(' ')}`).replace(/[^a-z0-9&]+/g, ' ') + ' ';
+  const whole = words.map(w => new RegExp(` ${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|es)? `));
+  const exact = D.items.filter(p => { const s = said(p); return whole.every(r => r.test(s)); });
+  const text = exact.length ? exact : D.items.filter(p => { const s = said(p); return words.every(w => s.includes(w)); });
   if (kindHit.length) { const near = new Set(kindHit.map(p => p.a)); return { items: [...new Set([...kindHit, ...text.filter(p => near.has(p.a))])], kind: q }; }
   if (brand) {
     const as = Object.values(D.companies).find(c => c.n === brand), own = D.items.filter(p => p.b === brand || as && company(p) === as), kinds = [...new Set(own.map(p => p.k))];
