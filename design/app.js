@@ -34,7 +34,7 @@ const snapshot = p => /facts\.|wikimedia/.test(p.m || '');   // shopper's own ph
 const shown = p => good(company(p)?.g) || facts(p).length && !(owner(p)?.g && !good(owner(p).g)) || p.src === 'maker';
 
 /* ---------- pieces ---------- */
-const chip = (g, cls = '') => g ? `<span class="g ${g[0]} ${cls}">${g}</span>` : `<span class="g ${cls}" title="Fewer than 3 issues covered">?</span>`;
+const chip = (g, cls = '') => g ? `<span class="g ${g[0]} ${cls}">${g}</span>` : `<span class="g ${cls}" title="Fewer than 2 issues covered">?</span>`;
 const tag = p => company(p)?.g ? chip(company(p).g) : facts(p)[0] ? `<span class="fact">${esc(facts(p)[0])}</span>` : '';
 const where = p => p.u || 'https://www.google.com/search?udm=28&q=' + encodeURIComponent(p.t.toLowerCase().startsWith(p.b.toLowerCase()) ? p.t : p.b + ' ' + p.t);
 const near = p => 'https://www.google.com/maps/search/' + encodeURIComponent(p.t + ' near me');
@@ -57,7 +57,11 @@ function iceSheet(k) {
 }
 const against = c => c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<div class="by">Compared with ${c.n2 - 1} others in ${esc(c.c)}</div>` : '';
 const finding = i => `<li>${chip(i.g, 'sm')}<div>${esc(i.t)}<small>${esc(i.n)} <span class="src" data-u="${esc(i.u.join(' '))}"></span></small></div></li>`;
-const findings = (c, n = 99) => `<ul class="finds">${c.v.flatMap(v => v.i).sort((a, b) => a.g < b.g ? -1 : 1).slice(0, n).map(finding).join('')}</ul>`;
+const byGrade = (a, b) => a.g < b.g ? -1 : 1;
+// every finding is shown and counts; findings in the same group are shown together under the group's own grade
+const findings = c => `<ul class="finds">${[...c.v].sort(byGrade).map(v => v.i.length > 1
+  ? `<li class="grp"><div class="grp-head">${chip(v.g, 'sm')}<b>${esc(v.n)}</b></div><ul>${[...v.i].sort(byGrade).map(finding).join('')}</ul></li>`
+  : finding(v.i[0])).join('')}</ul>`;
 
 /* ---------- search: a kind of thing, a brand, or anything in a name ---------- */
 const SAME = { grocery: 'groceries', food: 'groceries', cosmetics: 'beauty', sneakers: 'shoes', sneaker: 'shoes', shoe: 'shoes', lotion: 'moisturizer', 'face cream': 'moisturizer', skincare: 'skin', backpack: 'bags', bag: 'bags', perfume: 'fragrance', necklace: 'jewelry', earring: 'earrings', shirt: 'clothes', 'dish detergent': 'dish soap', detergent: 'laundry detergent', computer: 'laptops', laptop: 'laptops', phone: 'phones', tv: 'tvs', chips: 'potato chips', pop: 'soda', 'baby shower': 'baby gifts', headphone: 'headphones', earbuds: 'headphones', hat: 'hats', rug: 'rugs', candle: 'candles' };
