@@ -2,7 +2,7 @@
 
 usage: python3 build.py bestsellers.jsonl
 Overall grades follow the rules in the README: average inside a group, average the groups, at least 2 groups,
-any work with ICE is an F overall, then a curve inside the company's own category where the best gets an A.
+running detention or deportation for ICE is an F overall, then a curve inside the company's own category where the best gets an A.
 The live Alonovo site does not do this yet, so grades here can differ from it.
 """
 import collections, json, pathlib, re, sys, urllib.parse, urllib.request
@@ -42,7 +42,7 @@ def groups(company, values):
             found.setdefault(GROUP.get(s['value_slug']) or v['display_group'] or v['name'], []).append((s, v))
     out = []
     for name, pairs in found.items():
-        fail = any(s['value_slug'] in ICE and s['score'] < 0 for s, _ in pairs)
+        fail = name == 'ICE Collaboration' and ICE.get(company['name'], {}).get('kind') == 'direct'
         score = -1 if fail else sum(s['score'] for s, _ in pairs) / len(pairs)
         out.append({'n': name, 's': round(score, 3), 'g': 'F' if fail else letter(score), 'x': fail,
                     'i': [{'n': s['value_name'], 'g': s['grade'], 't': s['display_text'], 'u': s['claim_uris']} for s, _ in pairs]})
@@ -66,7 +66,7 @@ def curve(score, ranked):
         start += share
     return 'F'
 
-ICE = {'ice_collaborator', 'ice_contracts', 'ice_detention'}   # any work with ICE is an automatic F
+ICE = json.loads((HERE / 'ice.json').read_text())   # from ice.py; direct work is an automatic F, the rest is averaged in
 D_TO_F = {'Tobacco', 'Private prisons'}       # never better than D+, and no curve, so better and worse still differ
 ISSUES = 2                                    # issues checked before a company gets an overall grade
 GROUP = {'low_wage_100': 'Worker Rights'}     # measures that belong to a group they are not in yet on Alonovo
@@ -158,12 +158,16 @@ def main(bestsellers):
     companies = every('companies/')
     gs = {c['id']: groups(c, values) for c in companies}
     where = {c['id']: category(c) for c in companies}
+    by_name = {c['name']: c['id'] for c in companies}
     peers = collections.defaultdict(list)
     for i, g in gs.items():
         if raw(g) is not None:
             if not where[i]:
                 raise SystemExit(f"no category for {next(c['name'] for c in companies if c['id'] == i)}")
             peers[where[i]].append(raw(g))
+    missing = set(ICE) - set(by_name)
+    if missing:
+        raise SystemExit(f'in ice.json but not a company: {missing}')
     grade, plain = {}, {}
     for i, g in gs.items():
         score, ranked = raw(g), sorted(s for s in peers[where[i]] if s != 'F')
@@ -174,7 +178,6 @@ def main(bestsellers):
         if isinstance(score, float) and score == ranked[-1] and grade[i][0] != 'A':
             grade[i] = 'A-'                                      # someone in every category has an A
         plain[i] = letter(score) if isinstance(score, float) else score
-    by_name = {c['name']: c['id'] for c in companies}
     brands = {b['brand_name']: by_name[b['company_name']] for b in every('brands/') if b['company_name'] in by_name}
 
     items = []
@@ -212,7 +215,8 @@ def main(bestsellers):
         g = issues.setdefault(GROUP.get(v['slug']) or v['display_group'] or v['name'], [])
         g.append({'n': v['name'], 'd': v['description']})
     out = {'companies': {c['id']: {'n': c['name'], 'k': c['ticker'] or c['id'], 'g': grade[c['id']], 'p': plain[c['id']],
-                              'c': where[c['id']], 'n2': len(peers[where[c['id']]]), 'v': gs[c['id']]} for c in companies},
+                              'c': where[c['id']], 'n2': len(peers[where[c['id']]]), 'v': gs[c['id']],
+                              **({'ice': ICE[c['name']]} if c['name'] in ICE else {})} for c in companies},
            'brands': brands, 'items': items, 'issues': issues}
     (HERE / 'data.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
     print(len(companies), 'companies', len(brands), 'brands', len(items), 'items', collections.Counter(i['a'] for i in items))

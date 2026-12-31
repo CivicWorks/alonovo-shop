@@ -56,8 +56,10 @@ Menu and footer: about us, team, data deep dive, get involved, media, media kit.
 - **Curve by category.** A company is graded only against others in its own category: Costco against Walmart, not against Nike.
 - **An A in every category.** The best one always gets an A, except in tobacco and private prisons.
 - **The curve can be turned off.** A filter icon opens a popup to pick values and turn the curve on or off. It starts on. It is always clear which it is, on Alonovo too.
-- **Working with ICE is an automatic F.** Any contract, detention or collaboration counts. Nothing else is automatic.
-- **Tobacco and private prisons run from D to F,** so the better and worse ones can be told apart. Being a prison company is not an automatic F; working with ICE is.
+- **Running detention or deportation for ICE is an automatic F:** prisons, flights, tracking people down for removal. Nothing else is automatic.
+- **Other ICE contracts are averaged in.** How much they weigh is not settled.
+- **Every company with ICE contracts carries a label.** It opens what each contract is for, in the government's own words, with a link to the record. We want people to learn about it.
+- **Tobacco and private prisons run from D to F,** so the better and worse ones can be told apart. Being a prison company is not an automatic F; running detention for ICE is.
 - **2 issues checked** are enough for an overall grade.
 - **Average inside a group of measures, then average the groups.** Low-Wage 100 belongs inside Worker Rights. Low-wage jobs are not bad in themselves.
 - **No information is a "?",** never an F, and is not averaged.
@@ -86,7 +88,7 @@ Turquoise, sea grass, bright warm hopeful green and blue, with gold. The logo an
 
 ## design/
 
-A working design with real products, not the production site. `python3 build.py bestsellers.jsonl` rebuilds `data.json` from the live API.
+A working design with real products, not the production site. `python3 build.py bestsellers.jsonl` rebuilds `data.json` from the live API. `python3 ice.py` collects ICE contracts from usaspending.gov.
 
 | Works | Not yet |
 |---|---|

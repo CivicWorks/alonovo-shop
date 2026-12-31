@@ -41,9 +41,19 @@ const near = p => 'https://www.google.com/maps/search/' + encodeURIComponent(p.t
 const saved = p => lists.some(l => l.i.some(x => x.id === p.id));
 const picture = p => p.m ? `<img src="${esc(p.m)}" alt="" loading="lazy">` : `<b>${esc(p.b)}</b>`;
 const buy = p => `<a class="buy ${p.u ? '' : 'alt'}" href="${esc(where(p))}" target="_blank" rel="noopener ${p.src === 'maker' ? 'sponsored' : ''}">${p.u ? 'Buy' : 'Find'} ↗</a>`;
-const card = p => `<article class="card"><button class="pic" data-open="${p.id}" aria-label="${esc(p.t)}">${picture(p)}</button><span class="tag">${tag(p)}</span>
+const card = p => `<article class="card"><button class="pic" data-open="${p.id}" aria-label="${esc(p.t)}">${picture(p)}</button><span class="tag">${tag(p)}${company(p)?.ice || owner(p)?.ice ? '<span class="ice">ICE contracts</span>' : ''}</span>
   <div class="t">${esc(p.t)}</div><div class="by">${esc(p.t.startsWith(p.b) ? owner(p)?.n || '' : p.b)}</div>
   <div class="act"><span class="price">${usd(p.p)}</span>${buy(p)}<button class="add" data-add="${p.id}" aria-pressed="${saved(p)}" aria-label="Add to a list">${PLUS}</button></div></article>`;
+const iceLabel = c => c?.ice ? `<button class="ice ${c.ice.kind}" data-ice="${esc(c.k)}">${c.ice.kind === 'direct' ? 'ICE detention and deportation' : 'ICE contracts'}</button>` : '';
+const big = n => n >= 1e9 ? '$' + (n / 1e9).toFixed(1) + ' billion' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + ' million' : '$' + Math.round(n).toLocaleString('en-US');
+const iceList = kind => Object.values(D.companies).filter(c => c.ice?.kind === kind).sort((a, b) => b.ice.paid - a.ice.paid);
+const iceRow = c => `<button data-ice="${esc(c.k)}">${esc(c.n)}${c.ice.paid > 0 ? ` <span>${big(c.ice.paid)}</span>` : ''}</button>`;
+const iceAll = () => `<h2>ICE detention and deportation</h2><div class="ladder wrap">${iceList('direct').map(iceRow).join('')}</div><h2>Other ICE contracts</h2><div class="ladder wrap">${iceList('indirect').map(iceRow).join('')}</div><div class="date">Paid since October 2024, <a href="https://www.usaspending.gov" target="_blank" rel="noopener">usaspending.gov ↗</a></div>`;
+function iceSheet(k) {
+  const c = Object.values(D.companies).find(c => String(c.k) === k), i = c.ice;
+  open(`<div class="sheet one"><div><div class="own" style="border:0;padding:0">${chip(c.g, 'big')}<div><h1>${esc(c.n)}</h1><div class="by">${i.kind === 'direct' ? 'ICE detention and deportation' : 'ICE contracts'}${i.paid > 0 ? `, ${big(i.paid)} since October 2024` : ''}</div></div></div>
+  <ul class="awards">${i.awards.map(w => `<li><b>${big(w.usd)}</b><div><q>${esc(w.what)}</q><small>${esc(w.from)} to ${esc(w.until)} <span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">usaspending.gov ↗</a></span></small></div></li>`).join('')}</ul>${iceAll()}</div></div>`);
+}
 const against = c => c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<div class="by">Compared with ${c.n2 - 1} others in ${esc(c.c)}</div>` : '';
 const finding = i => `<li>${chip(i.g, 'sm')}<div>${esc(i.t)}<small>${esc(i.n)} <span class="src" data-u="${esc(i.u.join(' '))}"></span></small></div></li>`;
 const findings = (c, n = 99) => `<ul class="finds">${c.v.flatMap(v => v.i).sort((a, b) => a.g < b.g ? -1 : 1).slice(0, n).map(finding).join('')}</ul>`;
@@ -127,7 +137,7 @@ function shop() {
   const r = find(state.q);
   if (r.brand) {
     const c = ownerOf(r.brand) || company(r.items[0] || {}), self = Object.values(D.companies).find(c => c.n === r.brand), use = self?.n === r.brand ? self : c, own = use !== c || c?.n !== r.brand ? c : null;
-    return `<section class="brand">${use ? chip(use.g, 'big') : `<span class="fact">${esc(r.items[0].l?.[0] || '')}</span>`}<div><h1>${esc(r.brand)}</h1>${own ? `<div class="by">${esc(own.n)}${own !== use ? ' ' + chip(own.g, 'sm') : ''}</div>` : ''}${use ? against(use) + findings(use) : `<div class="by">${esc((r.items[0].l || []).join(' · '))}</div>`}</div></section>`
+    return `<section class="brand">${use ? chip(use.g, 'big') : `<span class="fact">${esc(r.items[0].l?.[0] || '')}</span>`}<div><h1>${esc(r.brand)}</h1>${own ? `<div class="by">${esc(own.n)}${own !== use ? ' ' + chip(own.g, 'sm') : ''}</div>` : ''}${use ? against(use) + iceLabel(use.ice ? use : own) + findings(use) : `<div class="by">${esc((r.items[0].l || []).join(' · '))}</div>`}</div></section>`
       + budget() + ladder(r.kind, r.brand) + (r.better?.length ? `<h2>Better ${esc(r.kind)}</h2><div class="grid">${inBudget(order(r.better)).slice(0, 12).map(card).join('')}</div>` : '')
       + (r.items.length ? `<h2>${esc(r.brand)}</h2><div class="grid">${r.items.map(card).join('')}</div>` : '');
   }
@@ -137,6 +147,7 @@ function shop() {
 function learn() {
   return budget() + Object.entries(D.issues).map(([n, parts]) => {
     const all = Object.values(D.companies).map(c => ({ c, v: c.v.find(v => v.n === n) })).filter(x => x.v).sort((a, b) => b.v.s - a.v.s), pick = all.length > 12 ? [...all.slice(0, 6), ...all.slice(-6)] : all;
+    if (n === 'ICE Collaboration') return `<section class="issue"><div class="icebox">${iceAll()}</div></section>`;
     return `<section class="issue"><h2>${esc(n)}</h2><p>${parts.map(p => esc(p.d.match(/^.+?[.)](?= [A-Z]|$)|^.+/)[0])).join('<br>')}</p><div class="ladder">${pick.map(x => `<button data-company="${esc(x.c.k)}">${chip(x.v.g, 'sm')}${esc(x.c.n)}</button>`).join('')}</div></section>`;
   }).join('');
 }
@@ -168,11 +179,11 @@ function product(p) {
   <div class="act"><span class="price">${usd(p.p)}</span>${buy(p)}<a class="buy alt" href="${near(p)}" target="_blank" rel="noopener">Near me ↗</a><button class="add" data-add="${p.id}" aria-pressed="${saved(p)}" aria-label="Add to a list">${PLUS}</button></div>
   ${p.u ? `<div class="date">${esc(new URL(p.u).hostname.replace('www.', ''))}</div>` : ''}
   ${p.l?.length ? `<div class="bar" style="margin-top:12px">${p.l.map(l => `<span class="fact">${esc(l)}</span>`).join('')}</div>` : ''}
-  ${c ? `<div class="own">${chip(c.g)}<span>${esc(c.n)}${against(c)}</span></div>${o && o !== c ? `<div class="own" style="border:0;padding-top:10px">${chip(o.g)}<span>Owned by ${esc(o.n)}</span></div>` : ''}${findings(c)}<p><a href="${ALONOVO}/company/${encodeURIComponent(c.k)}" target="_blank" rel="noopener">All the data on Alonovo ↗</a></p>` : ''}
+  ${c ? `<div class="own">${chip(c.g)}<span>${esc(c.n)}${against(c)}${iceLabel(c)}</span></div>${o && o !== c ? `<div class="own" style="border:0;padding-top:10px">${chip(o.g)}<span>Owned by ${esc(o.n)}${iceLabel(o)}</span></div>` : ''}${findings(c)}<p><a href="${ALONOVO}/company/${encodeURIComponent(c.k)}" target="_blank" rel="noopener">All the data on Alonovo ↗</a></p>` : ''}
   </div></div>${swaps.length ? `<div style="padding:0 24px 24px"><h2 style="margin-top:0">Better ${esc(p.k)}</h2><div class="row">${swaps.map(card).join('')}</div></div>` : ''}`);
   if (c) sources(c, $('#sheet'));
 }
-function companySheet(k) { const c = Object.values(D.companies).find(c => String(c.k) === k); open(`<div class="sheet one"><div><div class="own" style="border:0;padding:0">${chip(c.g, 'big')}<div><h1>${esc(c.n)}</h1>${against(c)}</div></div>${findings(c)}<p><a href="${ALONOVO}/company/${encodeURIComponent(c.k)}" target="_blank" rel="noopener">All the data on Alonovo ↗</a></p></div></div>`); sources(c, $('#sheet')); }
+function companySheet(k) { const c = Object.values(D.companies).find(c => String(c.k) === k); open(`<div class="sheet one"><div><div class="own" style="border:0;padding:0">${chip(c.g, 'big')}<div><h1>${esc(c.n)}</h1>${against(c)}${iceLabel(c)}</div></div>${findings(c)}<p><a href="${ALONOVO}/company/${encodeURIComponent(c.k)}" target="_blank" rel="noopener">All the data on Alonovo ↗</a></p></div></div>`); sources(c, $('#sheet')); }
 function pick(id) { open(`<div class="sheet one"><div><h1>${esc(D.items[id].t)}</h1><div class="bar" style="margin-top:14px">${lists.map((l, n) => `<button class="chip" data-put="${n}:${id}" aria-pressed="${l.i.some(x => x.id === id)}">${esc(l.n)}</button>`).join('')}</div></div></div>`); }
 let cam;
 async function scanner() {
@@ -201,7 +212,7 @@ function draw() {
 function search(q) { state.q = q; $('#q').value = q; if (location.hash !== '#shop' && location.hash) location.hash = 'shop'; else draw(); if ($('#sheet').open) $('#sheet').close(); scrollTo(0, 0); }
 const save = () => { store.set('lists', lists); store.set('cares', cares); };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep],[data-filter],[data-curve]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
+  const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep],[data-filter],[data-curve],[data-ice]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
   const d = b.dataset, two = s => s.split(':').map(Number);
   if (d.q) search(state.q === d.q ? '' : d.q);
   else if ('all' in d) search('');
@@ -209,6 +220,7 @@ document.addEventListener('click', e => {
   else if (d.add) pick(+d.add);
   else if (d.put) { const [n, id] = two(d.put), l = lists[n], at = l.i.findIndex(x => x.id === id); at < 0 ? l.i.push({ id }) : l.i.splice(at, 1); save(); b.setAttribute('aria-pressed', at < 0); document.querySelectorAll(`main [data-add="${id}"]`).forEach(x => x.setAttribute('aria-pressed', saved({ id }))); }
   else if (d.max) { state.max = +d.max; draw(); }
+  else if (d.ice) iceSheet(d.ice);
   else if ('filter' in d) filters();
   else if (d.curve) { curve = d.curve === '1'; store.set('curve', curve); applyCurve(); draw(); filters(); }
   else if ('close' in d) $('#sheet').close();

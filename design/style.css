@@ -42,6 +42,10 @@ h1{font-size:28px;line-height:1.15;margin:4px 0 14px;font-weight:800;letter-spac
 .g.A{background:var(--A)}.g.B{background:var(--B)}.g.C{background:var(--C);color:var(--ink)}.g.D{background:var(--D);color:var(--ink)}.g.F{background:var(--F)}
 .g.sm{min-width:32px;height:28px;font-size:14px;border-radius:8px}.g.big{min-width:84px;height:84px;font-size:40px;border-radius:22px}
 .fact{display:inline-block;background:#fff;color:var(--teal);border:1.5px solid var(--turq);border-radius:99px;padding:3px 10px;font-weight:700;font-size:13px}
+.ice{display:inline-block;background:var(--F);color:#fff;border:0;border-radius:99px;padding:4px 12px;font-weight:700;font-size:13px;margin-top:6px}.ice.indirect{background:#fff;color:var(--F);box-shadow:inset 0 0 0 1.5px var(--F)}
+.tag .ice{display:block;width:max-content;max-width:100%}
+.awards{list-style:none;padding:0;margin:20px 0 0}.awards li{display:flex;gap:14px;padding:11px 0;border-top:1px solid var(--line)}.awards b{flex:0 0 118px}.awards q{quotes:none;display:inline-block;text-transform:lowercase}.awards q::first-letter{text-transform:uppercase}.awards small{display:block;color:var(--soft);margin-top:3px}
+.ladder.wrap{flex-wrap:wrap;overflow:visible}.ladder.wrap span{color:var(--soft);font-weight:500}.icebox h2:first-child{margin-top:0}
 .t{font-weight:600;margin:10px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .by{color:var(--soft);font-size:14px}
 .act{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:9px}.price{font-weight:800;font-size:18px;margin-right:auto}
