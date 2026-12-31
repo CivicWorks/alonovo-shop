@@ -230,7 +230,7 @@ const save = () => { store.set('lists', lists); store.set('cares', cares); };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep],[data-filter],[data-curve],[data-ice]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
   const d = b.dataset, two = s => s.split(':').map(Number);
-  if (d.q) search(state.q === d.q ? '' : d.q);
+  if (d.q) search(b.closest('.aisles') && state.q === d.q ? '' : d.q);   // an aisle toggles; a brand or grade button always goes to it
   else if ('all' in d) search('');
   else if (d.open) product(D.items[d.open]);
   else if (d.add) pick(+d.add);
