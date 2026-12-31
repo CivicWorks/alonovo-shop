@@ -53,7 +53,14 @@ Menu and footer: about us, team, data deep dive, get involved, media, media kit.
 
 ## Grades
 
-The curve is by category. A company is graded only against others in its own category: Costco against Walmart, not against Nike.
+- **Curve by category.** A company is graded only against others in its own category: Costco against Walmart, not against Nike.
+- **An A in every category.** The best one always gets an A, except in tobacco and private prisons.
+- **The curve can be turned off.** A filter icon opens a popup to pick values and turn the curve on or off. It starts on. It is always clear which it is, on Alonovo too.
+- **Working with ICE is an automatic F.** Any contract, detention or collaboration counts. Nothing else is automatic.
+- **Tobacco and private prisons run from D to F,** so the better and worse ones can be told apart. Being a prison company is not an automatic F; working with ICE is.
+- **2 issues checked** are enough for an overall grade.
+- **Average inside a group of measures, then average the groups.** Low-Wage 100 belongs inside Worker Rights. Low-wage jobs are not bad in themselves.
+- **No information is a "?",** never an F, and is not averaged.
 
 Draft categories, one per company:
 
@@ -67,17 +74,11 @@ Draft categories, one per company:
 | Restaurants | Industrials |
 | Toys and games | Materials |
 | Cars | Oil and gas |
-| Travel | Tobacco |
+| Travel | Utilities |
+| | Tobacco |
 | | Private prisons |
 
-- The best in every category gets an A. Someone should always have an A. A disqualifying issue is still an F.
-- The person can turn the curve off and see the plain grade. It is always clear whether the curve is on or off, on Alonovo too. A filter icon opens a popup to pick values and turn the curve on or off. It starts on.
-- An overall grade needs only 2 or 3 issues checked. Which of the two is not settled.
-- Average inside a group of measures, then average the groups.
-- No information is a "?", never an F, and is not averaged.
-- Low-wage jobs are not bad in themselves.
-
-Not live yet. The live site still curves all companies together, and `design/build.py` copies that. Grades are calculated in one place, the Alonovo side; this site shows them.
+The design uses these rules (`design/build.py`). The live Alonovo site does not yet, so grades can differ between the two. The rules belong on the Alonovo side, in one place, and this site then reads the result.
 
 ## Look, for now
 

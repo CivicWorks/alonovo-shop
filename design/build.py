@@ -1,8 +1,9 @@
 """Builds data.json for the design from the live Alonovo API and best sellers read from brands' own stores.
 
 usage: python3 build.py bestsellers.jsonl
-Overall grades use the same rules as the live Alonovo site: average inside a group, average the groups,
-at least 3 groups, an F on a disqualifying issue is an F overall, then graded on a curve.
+Overall grades follow the rules in the README: average inside a group, average the groups, at least 2 groups,
+any work with ICE is an F overall, then a curve inside the company's own category where the best gets an A.
+The live Alonovo site does not do this yet, so grades here can differ from it.
 """
 import collections, json, pathlib, re, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -38,10 +39,10 @@ def groups(company, values):
     for s in company['value_snapshots']:
         v = values.get(s['value_slug'])
         if v:
-            found.setdefault(v['display_group'] or v['name'], []).append((s, v))
+            found.setdefault(GROUP.get(s['value_slug']) or v['display_group'] or v['name'], []).append((s, v))
     out = []
     for name, pairs in found.items():
-        fail = any(v['is_disqualifying'] and s['grade'].startswith('F') for s, v in pairs)
+        fail = any(s['value_slug'] in ICE and s['score'] < 0 for s, _ in pairs)
         score = -1 if fail else sum(s['score'] for s, _ in pairs) / len(pairs)
         out.append({'n': name, 's': round(score, 3), 'g': 'F' if fail else letter(score), 'x': fail,
                     'i': [{'n': s['value_name'], 'g': s['grade'], 't': s['display_text'], 'u': s['claim_uris']} for s, _ in pairs]})
@@ -50,7 +51,7 @@ def groups(company, values):
 def raw(gs):
     if any(g['x'] for g in gs):
         return 'F'
-    return sum(g['s'] for g in gs) / len(gs) if len(gs) >= 3 else None
+    return sum(g['s'] for g in gs) / len(gs) if len(gs) >= ISSUES else None
 
 def curve(score, ranked):
     if score is None or score == 'F':
@@ -64,6 +65,43 @@ def curve(score, ranked):
             return name + ('+' if part < 1/3 else '' if part < 2/3 else '-')
         start += share
     return 'F'
+
+ICE = {'ice_collaborator', 'ice_contracts', 'ice_detention'}   # any work with ICE is an automatic F
+D_TO_F = {'Tobacco', 'Private prisons'}       # never better than D+, and no curve, so better and worse still differ
+ISSUES = 2                                    # issues checked before a company gets an overall grade
+GROUP = {'low_wage_100': 'Worker Rights'}     # measures that belong to a group they are not in yet on Alonovo
+
+# Draft categories, by name first, then by Alonovo's own sector label.
+CATEGORY = {
+    'Big stores and groceries': ['Costco', 'Walmart', 'Target', 'Kroger', 'Amazon', 'Dollar General', 'Dollar Tree',
+        'Walgreens Boots Alliance', 'Tesco', "Casey's"],
+    'Specialty stores': ['Home Depot', "Lowe's Cos.", 'Best Buy Co. Inc.', 'AutoZone Inc', "O'Reilly Automotive", 'Genuine Parts',
+        'Tractor Supply Company', 'Ulta Beauty', 'Williams-Sonoma, Inc.', "Dick's Sporting Goods", 'REI Co-op', 'Advance Auto Parts'],
+    'Clothes and shoes': ['Nike, Inc.', 'Gap Inc.', 'Ross Stores', 'TJX Companies Inc.', 'Deckers Brands', 'PVH Corp.',
+        'Ralph Lauren Corporation', 'Lululemon Athletica', 'Tapestry, Inc.', 'VF Corporation', 'L Brands Inc.'],
+    'Food and drink': ['General Mills', 'McCormick & Company', 'Mondelez International', 'Sysco Corp.', 'Archer-Daniels-Midland Co',
+        'Cabot Creamery', 'Campbell Soup', 'Conagra Brands', 'Constellation Brands', 'Monster Beverage'],
+    'Household and beauty': ['Church & Dwight', 'Estée Lauder', 'Procter & Gamble', 'Unilever', 'Bath & Body Works', 'Clorox',
+        'Colgate-Palmolive', "L'Oréal", 'Seventh Generation', "Tom's of Maine", 'Newell Brands', 'Whirlpool Corp.', 'Mohawk Industries'],
+    'Restaurants': ['Yum! Brands', 'Darden Restaurants'],
+    'Travel': ['Hilton Worldwide Holdings Inc', 'Royal Caribbean Group', 'Carnival Corporation', 'Las Vegas Sands', 'MGM Resorts',
+        'Norwegian Cruise Line Holdings', 'Wynn Resorts', 'Expedia', 'American Airlines Group'],
+    'Cars': ['Ford Motor Company', 'Aptiv PLC', 'Carmax Inc', 'Carvana'],
+    'Technology': ['Garmin Ltd.', 'DoorDash', 'EPAM Systems'],
+    'Toys and games': ['Hasbro Inc.'],
+    'Tobacco': ['Altria Group Inc', 'Philip Morris International'],
+}
+SECTOR = {'Apparel': 'Clothes and shoes', 'Food Manufacturing': 'Food and drink', 'Beverages': 'Food and drink', 'Restaurants': 'Restaurants',
+          'Technology': 'Technology', 'Information Technology': 'Technology', 'Banking': 'Banks and finance', 'Financials': 'Banks and finance',
+          'Conglomerate': 'Banks and finance', 'Automotive': 'Cars', 'Airlines': 'Travel', 'Hospitality': 'Travel',
+          'Telecommunications': 'Phone, TV and media', 'Telecommunications/Media': 'Phone, TV and media',
+          'Communication Services': 'Phone, TV and media', 'Entertainment': 'Phone, TV and media', 'Logistics': 'Industrials',
+          'Manufacturing': 'Industrials', 'Industrials': 'Industrials', 'Services': 'Industrials', 'Defense': 'Industrials', 'Chemicals': 'Materials', 'Materials': 'Materials',
+          'Energy': 'Oil and gas', 'Oil & Gas': 'Oil and gas', 'Utilities': 'Utilities', 'Health Care': 'Health care', 'Real Estate': 'Real estate',
+          'Private Prisons': 'Private prisons'}
+
+def category(company):
+    return next((k for k, names in CATEGORY.items() if company['name'] in names), None) or SECTOR.get(company['sector'])
 
 KINDS = [  # words in the title or the store's own type -> kind, aisle
     (r'shampoo', 'shampoo', 'Hair'), (r'conditioner|detangle|scalp', 'hair care', 'Hair'),
@@ -119,8 +157,23 @@ def main(bestsellers):
     values = {v['slug']: v for v in every('values/') if v['slug'] not in NOT_ALLOWED}
     companies = every('companies/')
     gs = {c['id']: groups(c, values) for c in companies}
-    ranked = sorted(s for s in map(raw, gs.values()) if isinstance(s, float))
-    grade = {i: curve(raw(g), ranked) for i, g in gs.items()}
+    where = {c['id']: category(c) for c in companies}
+    peers = collections.defaultdict(list)
+    for i, g in gs.items():
+        if raw(g) is not None:
+            if not where[i]:
+                raise SystemExit(f"no category for {next(c['name'] for c in companies if c['id'] == i)}")
+            peers[where[i]].append(raw(g))
+    grade, plain = {}, {}
+    for i, g in gs.items():
+        score, ranked = raw(g), sorted(s for s in peers[where[i]] if s != 'F')
+        if where[i] in D_TO_F and isinstance(score, float):
+            grade[i] = plain[i] = letter(min(score, -.2))
+            continue
+        grade[i] = curve(score, ranked)
+        if isinstance(score, float) and score == ranked[-1] and grade[i][0] != 'A':
+            grade[i] = 'A-'                                      # someone in every category has an A
+        plain[i] = letter(score) if isinstance(score, float) else score
     by_name = {c['name']: c['id'] for c in companies}
     brands = {b['brand_name']: by_name[b['company_name']] for b in every('brands/') if b['company_name'] in by_name}
 
@@ -156,9 +209,10 @@ def main(bestsellers):
         p['id'] = i
     issues = collections.OrderedDict()
     for v in values.values():
-        g = issues.setdefault(v['display_group'] or v['name'], [])
+        g = issues.setdefault(GROUP.get(v['slug']) or v['display_group'] or v['name'], [])
         g.append({'n': v['name'], 'd': v['description']})
-    out = {'companies': {c['id']: {'n': c['name'], 'k': c['ticker'] or c['id'], 'g': grade[c['id']], 'v': gs[c['id']]} for c in companies},
+    out = {'companies': {c['id']: {'n': c['name'], 'k': c['ticker'] or c['id'], 'g': grade[c['id']], 'p': plain[c['id']],
+                              'c': where[c['id']], 'n2': len(peers[where[c['id']]]), 'v': gs[c['id']]} for c in companies},
            'brands': brands, 'items': items, 'issues': issues}
     (HERE / 'data.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
     print(len(companies), 'companies', len(brands), 'brands', len(items), 'items', collections.Counter(i['a'] for i in items))
