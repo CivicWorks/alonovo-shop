@@ -157,7 +157,7 @@ def money(x):
 
 def main(bestsellers):
     values = {v['slug']: v for v in every('values/') if v['slug'] not in NOT_ALLOWED}
-    companies = every('companies/')
+    companies = every('companies/?include_empty=true')  # one with no grade left still has its ICE contracts
     gs = {c['id']: groups(c, values) for c in companies}
     where = {c['id']: category(c) for c in companies}
     by_name = {c['name']: c['id'] for c in companies}
