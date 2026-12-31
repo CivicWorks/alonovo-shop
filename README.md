@@ -71,7 +71,7 @@ Draft categories, one per company:
 | | Private prisons |
 
 - The best in every category gets an A. Someone should always have an A. A disqualifying issue is still an F.
-- The person can turn the curve off and see the plain grade. It is always clear whether the curve is on or off, on Alonovo too.
+- The person can turn the curve off and see the plain grade. It is always clear whether the curve is on or off, on Alonovo too. A filter icon opens a popup to pick values and turn the curve on or off. It starts on.
 - An overall grade needs only 2 or 3 issues checked. Which of the two is not settled.
 - Average inside a group of measures, then average the groups.
 - No information is a "?", never an F, and is not averaged.
