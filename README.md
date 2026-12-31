@@ -26,7 +26,7 @@ To make it easy and a pleasure to shop for what you want in a way that respects 
 | View | Shopping: products and brands to buy | Company view, brand view, data deep dives, full depth |
 | Code | this repo | https://github.com/CivicWorks/alonovo |
 
-The database and API stay in the Alonovo repo. This site reads them and keeps no copy of its own.
+The database and API stay in the Alonovo repo. One set of data, two views: both sites read it, and neither keeps a copy or works out its own grades. The design does not meet this yet: `design/` still holds copies and its own grade code, which are to move into the Alonovo database.
 
 ## Sections
 
