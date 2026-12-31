@@ -48,7 +48,7 @@ const iceLabel = c => c?.ice ? `<button class="ice ${c.ice.kind}" data-ice="${es
 const big = n => n >= 1e9 ? '$' + (n / 1e9).toFixed(1) + ' billion' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + ' million' : '$' + Math.round(n).toLocaleString('en-US');
 const iceList = kind => Object.values(D.companies).filter(c => c.ice?.kind === kind).sort((a, b) => b.ice.paid - a.ice.paid);
 const iceRow = c => `<button data-ice="${esc(c.k)}">${esc(c.n)}${c.ice.paid > 0 ? ` <span>${big(c.ice.paid)}</span>` : ''}</button>`;
-const iceAll = () => `<h2>ICE detention and deportation</h2><div class="ladder wrap">${iceList('direct').map(iceRow).join('')}</div><h2>Other ICE contracts</h2><div class="ladder wrap">${iceList('indirect').map(iceRow).join('')}</div><div class="date">Paid since October 2024, <a href="https://www.usaspending.gov" target="_blank" rel="noopener">usaspending.gov ↗</a></div>`;
+const iceAll = () => `<h2>ICE detention and deportation</h2><div class="ladder wrap">${iceList('direct').map(iceRow).join('')}</div><h2>Other ICE contracts</h2><div class="ladder wrap">${iceList('indirect').map(iceRow).join('')}</div><div class="date">Committed since October 2024, <a href="https://www.usaspending.gov" target="_blank" rel="noopener">usaspending.gov ↗</a></div>`;
 function iceSheet(k) {
   const c = Object.values(D.companies).find(c => String(c.k) === k), i = c.ice;
   open(`<div class="sheet one"><div><div class="own" style="border:0;padding:0">${chip(c.g, 'big')}<div><h1>${esc(c.n)}</h1><div class="by">${i.kind === 'direct' ? 'ICE detention and deportation' : 'ICE contracts'}${i.paid > 0 ? `, ${big(i.paid)} since October 2024` : ''}</div></div></div>
