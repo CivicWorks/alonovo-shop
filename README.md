@@ -47,7 +47,7 @@ Menu and footer: about us, team, data deep dive, get involved, media, media kit.
 - Affiliate links earn money and never change the order.
 - The grades summarize what other organizations found. Every finding names its source and links to it.
 - Never show a price unless we know it is current: read from the store within the last day.
-- Fewer than 3 issues covered: no overall grade. Show the finding itself (B Corp, cruelty-free) or "?".
+- Too few issues checked: no overall grade. Show the finding itself (B Corp, cruelty-free) or "?".
 - A swap is offered only to a brand with a better grade or a named finding.
 - A web page that works on a phone first, an app later.
 
@@ -70,6 +70,9 @@ Draft categories, one per company:
 | Travel | Tobacco |
 | | Private prisons |
 
+- The best in every category gets an A. Someone should always have an A. A disqualifying issue is still an F.
+- The person can turn the curve off and see the plain grade.
+- An overall grade needs only 2 or 3 issues checked. Which of the two is not settled.
 - Average inside a group of measures, then average the groups.
 - No information is a "?", never an F, and is not averaged.
 - Low-wage jobs are not bad in themselves.
