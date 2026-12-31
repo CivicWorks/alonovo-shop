@@ -134,7 +134,7 @@ const valueRows = () => Object.keys(D.issues).map(n => `<div class="val"><span>$
 function filters() { open(`<div class="sheet one"><div><h1>Filter</h1><div class="val"><span>Curve, each company against its own category</span><div class="seg"><button data-curve="1" aria-pressed="${curve}">On</button><button data-curve="0" aria-pressed="${!curve}">Off</button></div></div><h2>Values</h2>${valueRows()}</div></div>`); }
 const applyCurve = () => Object.values(D.companies).forEach(c => { c.cg ??= c.g; c.g = curve ? c.cg : c.p; });
 const budget = withFilter => { const prices = D.items.some(p => p.p); return prices || withFilter ? `<div class="bar line">${withFilter ? filterChip() : ''}${!prices ? '' : [0, 10, 25, 50, 100].map(m => `<button class="chip" data-max="${m}" aria-pressed="${state.max === m}">${m ? 'Under $' + m : 'Any price'}</button>`).join('')}</div>` : ''; };
-const GROUPS = { Groceries: ['Snacks', 'Drinks', 'Pantry', 'Dairy', 'Meat', 'Frozen'], Beauty: ['Skin', 'Makeup', 'Hair', 'Body', 'Fragrance'] };
+const GROUPS = { Groceries: ['Snacks', 'Chocolate', 'Drinks', 'Pantry', 'Dairy', 'Meat', 'Frozen'], Beauty: ['Skin', 'Makeup', 'Hair', 'Body', 'Fragrance'] };
 const groupOf = a => Object.keys(GROUPS).find(g => g === a || GROUPS[g].includes(a));
 function aisles() {
   const pics = new Map(); mix(D.items.filter(p => p.m && shown(p))).forEach(p => pics.has(p.a) || pics.set(p.a, p.m));
