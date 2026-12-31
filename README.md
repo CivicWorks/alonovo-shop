@@ -51,6 +51,31 @@ Menu and footer: about us, team, data deep dive, get involved, media, media kit.
 - A swap is offered only to a brand with a better grade or a named finding.
 - A web page that works on a phone first, an app later.
 
+## Grades
+
+The curve is by category. A company is graded only against others in its own category: Costco against Walmart, not against Nike.
+
+Draft categories, one per company:
+
+| Shopping | Other |
+|---|---|
+| Big stores and groceries | Technology |
+| Specialty stores | Banks and finance |
+| Clothes and shoes | Health care |
+| Food and drink | Phone, TV and media |
+| Household and beauty | Real estate |
+| Restaurants | Industrials |
+| Toys and games | Materials |
+| Cars | Oil and gas |
+| Travel | Tobacco |
+| | Private prisons |
+
+- Average inside a group of measures, then average the groups.
+- No information is a "?", never an F, and is not averaged.
+- Low-wage jobs are not bad in themselves.
+
+Not live yet. The live site still curves all companies together, and `design/build.py` copies that. Grades are calculated in one place, the Alonovo side; this site shows them.
+
 ## Look, for now
 
 Turquoise, sea grass, bright warm hopeful green and blue, with gold. The logo and header are with an artist.
