@@ -26,7 +26,7 @@ To make it easy and a pleasure to shop for what you want in a way that respects 
 | View | Shopping: products and brands to buy | Company view, brand view, data deep dives, full depth |
 | Code | this repo | https://github.com/CivicWorks/alonovo |
 
-The database and API stay in the Alonovo repo. One set of data, two views: both sites read it, and neither keeps a copy or works out its own grades. The design does not meet this yet: `design/` still holds copies and its own grade code, which are to move into the Alonovo database.
+The database and API stay in the Alonovo repo. One set of data, two views: both sites read it, and neither keeps a copy or works out its own grades. The page reads everything from the Alonovo API: `/api/shop/` (companies, grades, brands, products, deals, ICE), `/api/companies/<id>/claims/` (sources) and `/api/scan/` (barcodes). Grades are worked out once, in Alonovo's `backend/core/grading.py`.
 
 ## Sections
 
@@ -81,7 +81,7 @@ Draft categories, one per company:
 | | Tobacco |
 | | Private prisons |
 
-The design uses these rules (`design/build.py`). The live Alonovo site does not yet, so grades can differ between the two. The rules belong on the Alonovo side, in one place, and this site then reads the result.
+These rules live in Alonovo's `backend/core/grading.py`; both sites and the scanner show its grades. Each company's category is `Company.category` in the Alonovo database, edited in its admin.
 
 ## Look, for now
 
@@ -89,7 +89,7 @@ Turquoise, sea grass, bright warm hopeful green and blue, with gold. The logo an
 
 ## design/
 
-A working design with real products, not the production site. `python3 build.py bestsellers.jsonl` rebuilds `data.json` from the live API. `python3 ice.py` collects ICE contracts from usaspending.gov.
+The live site, served as plain files (no build step) at https://shoppingforabetter.world from a checkout of this repo on the Alonovo VM (`/opt/alonovo-shop`, nginx site `shoppingforabetter.world`, `/api/` proxied to the Alonovo backend). To deploy, `git pull` there. ICE contracts are imported weekly from usaspending.gov by Alonovo's `import_ice_awards`. Best sellers from brands' own stores are left out until their store terms are checked.
 
 | Works | Not yet |
 |---|---|

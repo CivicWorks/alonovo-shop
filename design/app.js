@@ -1,4 +1,4 @@
-const API = '/alonovo/api/';            // live Alonovo API, same host
+const API = '/api/';                    // Alonovo API, same host
 const ALONOVO = 'https://alonovo.cooperation.org';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -255,7 +255,7 @@ document.addEventListener('click', e => { if (!$('#menu').hidden && !$('#menu').
 document.addEventListener('keydown', e => e.key === 'Escape' && menu(false));
 addEventListener('hashchange', () => { if (!['', '#shop'].includes(location.hash)) $('#q').value = state.q = ''; draw(); scrollTo(0, 0); });
 const DAY = 864e5;                      // a price is shown only if it was read from the store within a day
-fetch('data.json').then(r => r.json()).then(d => {
+fetch(API + 'shop/').then(r => r.json()).then(d => {
   D = d; D.items.forEach(p => { if (!(p.p && p.u && p.at && Date.now() - Date.parse(p.at) < DAY)) p.p = null; });
   applyCurve(); draw();
 });
