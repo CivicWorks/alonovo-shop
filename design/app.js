@@ -55,7 +55,8 @@ function iceSheet(k) {
   open(`<div class="sheet one"><div><div class="own" style="border:0;padding:0">${chip(c.g, 'big')}<div><h1>${esc(c.n)}</h1><div class="by">${esc(iceWord(i))}${i.paid > 0 ? `, ${big(i.paid)} since October 2024` : ''}</div></div></div>
   <ul class="awards">${(i.quotes || []).map(w => `<li><b>${esc(w.on)}</b><div>“${esc(w.q)}”<small><span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.by)} ↗</a></span></small></div></li>`).join('')}${(i.awards || []).map(w => `<li><b>${big(w.usd)}</b><div><q>${esc(w.what)}</q><small>${esc(w.from)} to ${esc(w.until)} <span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">usaspending.gov ↗</a></span></small></div></li>`).join('')}</ul>${iceAll()}</div></div>`);
 }
-const against = c => !c?.from && c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<div class="by">Compared with ${c.n2 - 1} others in ${esc(c.c)}</div>` : '';
+const against = c => !c?.from && c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<button class="by peers" data-peers="${esc(c.c)}">Compared with ${c.n2 - 1} others in ${esc(c.c)}</button>` : '';
+const peerSheet = cat => open(`<div class="sheet one"><div><h1>${esc(cat)}</h1><div class="ladder peerlist">${Object.values(D.companies).filter(c => c.c === cat && !c.from).sort((a, b) => RAW.indexOf(a.g) - RAW.indexOf(b.g) || a.n.localeCompare(b.n)).map(c => `<button data-company="${esc(c.k)}">${chip(c.g, 'sm')}${esc(c.n)}</button>`).join('')}</div></div></div>`);
 const DOCS = [];                        // documents behind a grade with more than one, opened in a popup
 const ev = (g, docs, title) => !docs.length ? chip(g, 'sm') : docs.length === 1
   ? `<a class="ev" href="${esc(docs[0].u)}" target="_blank" rel="noopener" aria-label="Source">${chip(g, 'sm')}</a>`
@@ -232,7 +233,7 @@ const qUrl = q => location.pathname + (q ? '?' + new URLSearchParams({ q }) : ''
 function search(q) { state.q = q; $('#q').value = q; history.pushState(null, '', qUrl(q)); draw(); if ($('#sheet').open) $('#sheet').close(); scrollTo(0, 0); }
 const save = () => { store.set('lists', lists); store.set('cares', cares); };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep],[data-filter],[data-curve],[data-ice],[data-docs]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
+  const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep],[data-filter],[data-curve],[data-ice],[data-docs],[data-peers]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
   const d = b.dataset, two = s => s.split(':').map(Number);
   if (d.q) search(b.closest('.aisles') && state.q === d.q ? '' : d.q);   // an aisle toggles; a brand or grade button always goes to it
   else if ('all' in d) search('');
@@ -242,6 +243,7 @@ document.addEventListener('click', e => {
   else if (d.max) { state.max = +d.max; draw(); }
   else if (d.ice) iceSheet(d.ice);
   else if (d.docs) docSheet(+d.docs);
+  else if (d.peers) peerSheet(d.peers);
   else if ('filter' in d) filters();
   else if (d.curve) { curve = d.curve === '1'; store.set('curve', curve); applyCurve(); draw(); filters(); }
   else if ('close' in d) $('#sheet').close();
