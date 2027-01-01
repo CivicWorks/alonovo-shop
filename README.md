@@ -92,17 +92,16 @@ Watercolors. The logo is the favicon and sits left of the name (`design/img/logo
 | | Checkout | Serves | Data |
 |---|---|---|---|
 | main | https://github.com/CivicWorks/alonovo-shop | | |
-| Live | VM 406 `/opt/alonovo-shop` | https://shoppingforabetter.world | Alonovo backend on VM 406 |
-| Dev | VM 200 `/opt/shared/repos/alonovo-shop`, symlinked at `/var/www/demos/i/alonovo-shop` | https://demos.linkedtrust.us/i/alonovo-shop/ | Alonovo backend on VM 200, `tmp-alonovo-backend` |
+| Live | VM 406 `/opt/alonovo-shop` | https://shoppingforabetter.world | Alonovo backend on VM 406, `alonovo_prod` |
+| Dev | VM 200 `/opt/shared/repos/alonovo-shop`, symlinked at `/var/www/demos/i/alonovo-shop` | https://demos.linkedtrust.us/i/alonovo-shop/ | Alonovo backend on VM 200, `tmp-alonovo-backend`, `alonovo_dev` |
 
-Live reads `alonovo_prod` on VM 100; dev reads `alonovo_dev`, a copy. New data is imported into prod; dev is refreshed from prod with Alonovo's `deploy/sync-dev-from-prod.sh`, which replaces anything written to dev since.
+**DATA NEVER FLOWS FROM DEV TO PROD. Do not push dev data to prod, ever: test data might be in dev.** The prod site runs off `alonovo_prod`; dev runs off `alonovo_dev` (both on VM 100). Dev can be synced from prod with Alonovo's `deploy/sync-dev-from-prod.sh`, which replaces anything written to dev since. Experiment with pulling fresh data into dev; when we like it, we pull it directly into prod.
 
 The page calls `api/` relative to its own folder, so the same files work at both addresses.
 
 - **COMMIT TO MAIN AND PUSH IMMEDIATELY.** The moment a coherent change is done: commit, push. Small commits, directly to main. Pull before starting and before every push; resolve conflicts on the spot. No long-lived branches.
 - **NEVER `git stash`.**
 - **LIVE DATA ONLY. A scratch or empty instance is useless.** Build and run against the live shared data, backed up first.
-- **Experiments on the data itself run on a copy.** Restore the latest dump into its own database on VM 100 (named for the experiment) and point the VM 200 backend's `backend/.env` `DB_NAME` at it, then restart `tmp-alonovo-backend`. Set `DB_NAME` back to `alonovo_dev` when done. What should stay gets made in `alonovo_prod` (the import commands on VM 406, or the live admin), never copied across; dev then gets it from the next sync.
 - **Never keep a private copy of a fact the database already holds.** No data files in this repo.
 - **DO NOT drop, reset, or truncate the database.** Back up before a data change; restore from backup to undo (Alonovo `CLAUDE.md`, "Production VM").
 
