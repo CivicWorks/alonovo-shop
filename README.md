@@ -83,9 +83,27 @@ Draft categories, one per company:
 
 These rules live in Alonovo's `backend/core/grading.py`; both sites and the scanner show its grades. Each company's category is `Company.category` in the Alonovo database, edited in its admin.
 
-## Look, for now
+## Look
 
-Turquoise, sea grass, bright warm hopeful green and blue, with gold. The logo and header are with an artist.
+Watercolors. The logo is the favicon and sits left of the name (`design/img/logo.png`). A strip of the sunset painting is behind the header (`design/img/header-band.jpg`). Colors come from the logo: blue `#2a5d8c`, green `#5b8641`, gold `#e2a447`. Buttons carry a light patch of the painting's sky (`design/img/wash.jpg`, `design/img/wash-buy.jpg`). Grade colors A to F are separate and stay as they are.
+
+## Working on it: dev and main
+
+| | Checkout | Serves | Data |
+|---|---|---|---|
+| main | https://github.com/CivicWorks/alonovo-shop | | |
+| Live | VM 406 `/opt/alonovo-shop` | https://shoppingforabetter.world | Alonovo backend on VM 406 |
+| Dev | VM 200 `/opt/shared/repos/alonovo-shop`, symlinked at `/var/www/demos/i/alonovo-shop` | https://demos.linkedtrust.us/i/alonovo-shop/ | Alonovo backend on VM 200, `tmp-alonovo-backend` |
+
+Both backends use the same database, `alonovo_dev` on VM 100. A data change made from dev is live on shoppingforabetter.world.
+
+The page calls `api/` relative to its own folder, so the same files work at both addresses.
+
+- **COMMIT TO MAIN AND PUSH IMMEDIATELY.** The moment a coherent change is done: commit, push. Small commits, directly to main. Pull before starting and before every push; resolve conflicts on the spot. No long-lived branches.
+- **NEVER `git stash`.**
+- **LIVE DATA ONLY. A scratch or empty instance is useless.** Build and run against the live shared data, backed up first.
+- **Never keep a private copy of a fact the database already holds.** No data files in this repo.
+- **DO NOT drop, reset, or truncate the database.** Back up before a data change; restore from backup to undo (Alonovo `CLAUDE.md`, "Production VM").
 
 ## design/
 

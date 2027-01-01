@@ -1,4 +1,4 @@
-const API = '/api/';                    // Alonovo API, same host
+const API = 'api/';                     // Alonovo API, relative to the page: /api/ on shoppingforabetter.world, /i/alonovo-shop/api/ on the demo
 const ALONOVO = 'https://alonovo.cooperation.org';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -224,7 +224,7 @@ function draw() {
 }
 // a search is a copyable address: /?q=cotton+bras (reload, back and shared links keep it)
 const urlQ = () => new URLSearchParams(location.search).get('q') || '';
-const qUrl = q => q ? '/?' + new URLSearchParams({ q }) : '/';
+const qUrl = q => location.pathname + (q ? '?' + new URLSearchParams({ q }) : '');   // stays in the page's own folder, so the demo path works too
 function search(q) { state.q = q; $('#q').value = q; history.pushState(null, '', qUrl(q)); draw(); if ($('#sheet').open) $('#sheet').close(); scrollTo(0, 0); }
 const save = () => { store.set('lists', lists); store.set('cares', cares); };
 document.addEventListener('click', e => {
@@ -264,7 +264,7 @@ const menu = on => { $('#menu').hidden = !on; $('#menuBtn').setAttribute('aria-e
 $('#menuBtn').addEventListener('click', e => { e.stopPropagation(); menu(true); }); $('#menu .icon').addEventListener('click', () => menu(false));
 document.addEventListener('click', e => { if (!$('#menu').hidden && !$('#menu').contains(e.target)) menu(false); });
 document.addEventListener('keydown', e => e.key === 'Escape' && menu(false));
-addEventListener('hashchange', () => { if (!['', '#shop'].includes(location.hash)) { $('#q').value = state.q = ''; history.replaceState(null, '', '/' + location.hash); } draw(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { if (!['', '#shop'].includes(location.hash)) { $('#q').value = state.q = ''; history.replaceState(null, '', location.pathname + location.hash); } draw(); scrollTo(0, 0); });
 addEventListener('popstate', () => { $('#q').value = state.q = urlQ(); draw(); });
 const DAY = 864e5;                      // a price is shown only if it was read from the store within a day
 fetch(API + 'shop/').then(r => r.json()).then(d => {
