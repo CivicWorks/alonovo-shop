@@ -9,7 +9,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 header{background:linear-gradient(rgba(20,34,52,.22),rgba(20,34,52,.38)),url(img/header-band.jpg) 42% 50%/cover var(--teal);text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 10px rgba(0,0,0,.35);color:#fff;position:sticky;top:0;z-index:5;border-bottom:4px solid var(--gold)}
 .top{display:flex;align-items:center;gap:8px 14px;padding:12px 14px 12px 24px;flex-wrap:wrap}
-.name{font-family:Fraunces,Georgia,serif;display:flex;align-items:center;gap:10px;text-decoration:none;font-size:22px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}.name b{font-weight:800}.logo{width:48px;height:48px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}#search{text-shadow:none}#tabs a[aria-current]{text-shadow:none}
+.name{font-family:"Bricolage Grotesque",Figtree,sans-serif;display:flex;align-items:center;gap:10px;text-decoration:none;font-size:22px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}.name b{font-weight:800}.logo{width:48px;height:48px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}#search{text-shadow:none}#tabs a[aria-current]{text-shadow:none}
 #search{flex:1 1 320px;display:flex;align-items:center;background:#fff;color:var(--ink);border-radius:16px;padding-left:14px;min-width:0}
 #search>svg{color:var(--teal);flex:none}
 #q{flex:1;min-width:0;border:0;background:none;padding:13px 10px;font-size:18px;outline:0}#search:focus-within{box-shadow:0 0 0 3px var(--gold)}
