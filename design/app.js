@@ -144,8 +144,14 @@ function aisles() {
   if (g) return `<div class="aisles">${filterCircle()}<button data-all><span class="all">${BACK}</span>All</button>${[g, ...GROUPS[g]].filter(picOf).map(a => circle(a, picOf(a), a === now)).join('')}</div>`;
   return `<div class="aisles">${filterCircle()}${[...Object.keys(GROUPS), ...[...pics.keys()].filter(a => !groupOf(a))].map(a => circle(a, picOf(a), a === now)).join('')}</div>`;
 }
+const RAW = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F'];
+function bigBrands() {                  // All page: the 100 brands with the most products, best plain grade first (no category, so no curve)
+  const by = new Map(); D.items.forEach(p => { const c = company(p) || ownerOf(p.b); if (!c?.p) return; const x = by.get(p.b) || { c, n: 0 }; x.n++; by.set(p.b, x); });
+  const top = [...by].sort((a, b) => b[1].n - a[1].n).slice(0, 100).sort((a, b) => RAW.indexOf(a[1].c.p) - RAW.indexOf(b[1].c.p) || b[1].n - a[1].n);
+  return `<div class="ladder">${top.map(([b, x]) => `<button data-q="${esc(b)}">${chip(x.c.p, 'sm')}${esc(b)}</button>`).join('')}</div>`;
+}
 function shop() {
-  if (!state.q) return aisles() + budget(false) + `<div class="grid">${inBudget(mix(D.items.filter(p => p.m && shown(p)))).slice(0, 60).map(card).join('')}</div>`;
+  if (!state.q) return aisles() + bigBrands() + budget(false) + `<div class="grid">${inBudget(mix(D.items.filter(p => p.m && shown(p)))).slice(0, 60).map(card).join('')}</div>`;
   const r = find(state.q);
   if (r.brand) {
     const c = ownerOf(r.brand) || company(r.items[0] || {}), self = Object.values(D.companies).find(c => c.n === r.brand), use = self?.n === r.brand ? self : c, own = use !== c || c?.n !== r.brand ? c : null;
