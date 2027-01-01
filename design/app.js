@@ -77,11 +77,11 @@ function find(q) {
   }
   return { items: text, kind: text.length && new Set(text.map(p => p.k)).size === 1 ? text[0].k : '' };
 }
-function ladder(kind, on) {             // the same kind of thing, best grade first
+function ladder(kind, on, lead = '') {             // the same kind of thing, best grade first
   const seen = new Map();
   D.items.filter(p => p.k === kind || p.a.toLowerCase() === kind).forEach(p => { const g = company(p)?.g; if (g && !seen.has(p.b)) seen.set(p.b, { g, r: rank(p) }); });
   const all = [...seen].sort((a, b) => b[1].r - a[1].r);
-  return all.length < 2 ? '' : `<div class="ladder">${all.map(([b, x]) => `<button data-q="${esc(b)}" class="${b === on ? 'on' : ''}">${chip(x.g, 'sm')}${esc(b)}</button>`).join('')}</div>`;
+  return all.length < 2 ? '' : `<div class="ladder">${lead}${all.map(([b, x]) => `<button data-q="${esc(b)}" class="${b === on ? 'on' : ''}">${chip(x.g, 'sm')}${esc(b)}</button>`).join('')}</div>`;
 }
 const FOOD = { 'maple syrup': '', 'olive oil': '', 'coconut milk': 'coconut water', 'almond milk': 'plant milk', 'oat milk': 'plant milk', 'soy milk': 'plant milk', cheddar: 'cheese', parmesan: 'cheese', mozzarella: 'cheese', beans: 'canned beans', tomatoes: 'canned tomatoes', tuna: 'canned tuna', soup: 'canned soup', cereal: 'cold cereal', oats: 'oatmeal', bread: 'sliced bread', egg: 'eggs', spaghetti: 'pasta', noodles: 'pasta', chocolate: 'chocolate chips', 'peanut butter': 'nut butter', mayo: 'mayonnaise', toothbrushes: 'toothbrush', tissues: 'facial tissue', batteries: 'batteries', 'cocoa powder': '', flour: '', sugar: '', 'baking powder': '' };
 function lineItem(text) {              // "2 cups oat milk, warmed" -> the best thing to buy for it
@@ -118,11 +118,14 @@ function mix(a) {                       // best sellers from every aisle, no bra
 
 /* ---------- pages ---------- */
 const FILTER = '<svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg>';
-const filterBtn = () => { const n = Object.keys(cares).length; return `<button class="chip filter" data-filter>${FILTER}Curve ${curve ? 'on' : 'off'}${n ? ` · ${n} ${n === 1 ? 'value' : 'values'}` : ''}</button>`; };
+const filterLabel = () => { const n = Object.keys(cares).length; return `Filter${n ? ' · ' + n : ''}`; };   // curve on/off is shown in the popup and under each curved grade
+const filterChip = () => `<button class="chip filter" data-filter>${FILTER}${filterLabel()}</button>`;
+const filterStep = () => `<button class="filter" data-filter>${FILTER}${filterLabel()}</button>`;
+const filterCircle = () => `<button class="fcircle" data-filter aria-label="Filter: curve and values"><span class="all">${FILTER}</span>${filterLabel()}</button>`;
 const valueRows = () => Object.keys(D.issues).map(n => `<div class="val"><span>${esc(n)}</span><div class="seg">${['Skip', 'Care', 'Most'].map((t, i) => `<button data-care="${esc(n)}" data-w="${i}" aria-pressed="${(cares[n] ?? 1) === i}">${t}</button>`).join('')}</div></div>`).join('');
 function filters() { open(`<div class="sheet one"><div><h1>Filter</h1><div class="val"><span>Curve, each company against its own category</span><div class="seg"><button data-curve="1" aria-pressed="${curve}">On</button><button data-curve="0" aria-pressed="${!curve}">Off</button></div></div><h2>Values</h2>${valueRows()}</div></div>`); }
 const applyCurve = () => Object.values(D.companies).forEach(c => { c.cg ??= c.g; c.g = curve ? c.cg : c.p; });
-const budget = () => `<div class="bar line">${filterBtn()}${!D.items.some(p => p.p) ? '' : [0, 10, 25, 50, 100].map(m => `<button class="chip" data-max="${m}" aria-pressed="${state.max === m}">${m ? 'Under $' + m : 'Any price'}</button>`).join('')}</div>`;
+const budget = withFilter => { const prices = D.items.some(p => p.p); return prices || withFilter ? `<div class="bar line">${withFilter ? filterChip() : ''}${!prices ? '' : [0, 10, 25, 50, 100].map(m => `<button class="chip" data-max="${m}" aria-pressed="${state.max === m}">${m ? 'Under $' + m : 'Any price'}</button>`).join('')}</div>` : ''; };
 const GROUPS = { Groceries: ['Snacks', 'Drinks', 'Pantry', 'Dairy', 'Meat', 'Frozen'], Beauty: ['Skin', 'Makeup', 'Hair', 'Body', 'Fragrance'] };
 const groupOf = a => Object.keys(GROUPS).find(g => g === a || GROUPS[g].includes(a));
 function aisles() {
@@ -130,23 +133,24 @@ function aisles() {
   D.items.forEach(p => p.m && !pics.has(p.a) && pics.set(p.a, p.m));
   const circle = (a, m, on) => `<button data-q="${a}" aria-pressed="${on}"><img src="${esc(m)}" alt="" loading="lazy">${a}</button>`, picOf = a => pics.get(a) || pics.get(GROUPS[a]?.find(x => pics.has(x)));
   const now = [...Object.keys(GROUPS), ...pics.keys()].find(a => a.toLowerCase() === plain(state.q)), g = now && groupOf(now);
-  if (g) return `<div class="aisles"><button data-all><span class="all">${BACK}</span>All</button>${[g, ...GROUPS[g]].filter(picOf).map(a => circle(a, picOf(a), a === now)).join('')}</div>`;
-  return `<div class="aisles">${[...Object.keys(GROUPS), ...[...pics.keys()].filter(a => !groupOf(a))].map(a => circle(a, picOf(a), a === now)).join('')}</div>`;
+  if (g) return `<div class="aisles">${filterCircle()}<button data-all><span class="all">${BACK}</span>All</button>${[g, ...GROUPS[g]].filter(picOf).map(a => circle(a, picOf(a), a === now)).join('')}</div>`;
+  return `<div class="aisles">${filterCircle()}${[...Object.keys(GROUPS), ...[...pics.keys()].filter(a => !groupOf(a))].map(a => circle(a, picOf(a), a === now)).join('')}</div>`;
 }
 function shop() {
-  if (!state.q) return aisles() + budget() + `<div class="grid">${inBudget(mix(D.items.filter(p => p.m && shown(p)))).slice(0, 60).map(card).join('')}</div>`;
+  if (!state.q) return aisles() + budget(false) + `<div class="grid">${inBudget(mix(D.items.filter(p => p.m && shown(p)))).slice(0, 60).map(card).join('')}</div>`;
   const r = find(state.q);
   if (r.brand) {
     const c = ownerOf(r.brand) || company(r.items[0] || {}), self = Object.values(D.companies).find(c => c.n === r.brand), use = self?.n === r.brand ? self : c, own = use !== c || c?.n !== r.brand ? c : null;
     return `<section class="brand">${use ? chip(use.g, 'big') : `<span class="fact">${esc(r.items[0].l?.[0] || '')}</span>`}<div><h1>${esc(r.brand)}</h1>${own ? `<div class="by">${esc(own.n)}${own !== use ? ' ' + chip(own.g, 'sm') : ''}</div>` : ''}${use ? against(use) + iceLabel(use.ice ? use : own) + findings(use) : `<div class="by">${esc((r.items[0].l || []).join(' · '))}</div>`}</div></section>`
-      + budget() + ladder(r.kind, r.brand) + (r.better?.length ? `<h2>Better ${esc(r.kind)}</h2><div class="grid">${inBudget(order(r.better)).slice(0, 12).map(card).join('')}</div>` : '')
+      + (L => budget(!L) + L)(ladder(r.kind, r.brand, filterStep())) + (r.better?.length ? `<h2>Better ${esc(r.kind)}</h2><div class="grid">${inBudget(order(r.better)).slice(0, 12).map(card).join('')}</div>` : '')
       + (r.items.length ? `<h2>${esc(r.brand)}</h2><div class="grid">${r.items.map(card).join('')}</div>` : '');
   }
   const kind = r.kind || state.q;
-  return (r.mixed || D.items.some(p => p.a.toLowerCase() === state.q.toLowerCase()) ? aisles() : '') + budget() + ladder(kind) + `<div class="grid">${inBudget(r.mixed ? r.items : order(r.items)).slice(0, 80).map(card).join('') || `<a class="buy" target="_blank" rel="noopener" href="https://www.google.com/search?udm=28&q=${encodeURIComponent(state.q)}">${esc(state.q)} ↗</a>`}</div>`;
+  const A = r.mixed || D.items.some(p => p.a.toLowerCase() === state.q.toLowerCase()) ? aisles() : '', L = ladder(kind, undefined, A ? '' : filterStep());
+  return A + budget(!A && !L) + L + `<div class="grid">${inBudget(r.mixed ? r.items : order(r.items)).slice(0, 80).map(card).join('') || `<a class="buy" target="_blank" rel="noopener" href="https://www.google.com/search?udm=28&q=${encodeURIComponent(state.q)}">${esc(state.q)} ↗</a>`}</div>`;
 }
 function learn() {
-  return budget() + Object.entries(D.issues).map(([n, parts]) => {
+  return budget(true) + Object.entries(D.issues).map(([n, parts]) => {
     const all = Object.values(D.companies).map(c => ({ c, v: c.v.find(v => v.n === n) })).filter(x => x.v).sort((a, b) => b.v.s - a.v.s), pick = all.length > 12 ? [...all.slice(0, 6), ...all.slice(-6)] : all;
     if (n === 'ICE Collaboration') return `<section class="issue"><div class="icebox">${iceAll()}</div></section>`;
     return `<section class="issue"><h2>${esc(n)}</h2><p>${parts.map(p => esc(p.d.match(/^.+?[.)](?= [A-Z]|$)|^.+/)[0])).join('<br>')}</p><div class="ladder">${pick.map(x => `<button data-company="${esc(x.c.k)}">${chip(x.v.g, 'sm')}${esc(x.c.n)}</button>`).join('')}</div></section>`;
@@ -159,7 +163,7 @@ function listView(l, n, guest) {
   ${l.i.map(x => ({ x, p: D.items[x.id] })).filter(o => o.p).map(({ x, p }) => `<div class="li"><input type="checkbox" ${x.done ? 'checked' : ''} data-done="${n}:${p.id}" aria-label="Got it">${p.m ? `<img src="${esc(p.m)}" alt="">` : ''}<div><b>${esc(p.t)}</b><div class="by">${esc(p.b)} ${usd(p.p)} · <a href="${near(p)}" target="_blank" rel="noopener">Near me ↗</a></div></div><span class="tag">${tag(p)}</span>${buy(p)}${guest ? '' : `<button class="add" data-drop="${n}:${p.id}" aria-label="Remove">${X}</button>`}</div>`).join('')}</section>`;
 }
 function my() {
-  return `<div class="my"><section><h1>Values</h1>${budget()}${valueRows()}</section>
+  return `<div class="my"><section><h1>Values</h1>${budget(true)}${valueRows()}</section>
   <section><h1>Lists</h1><div class="bar">${['Baby shower', 'Wedding', 'Graduation', 'Birthday', 'Groceries'].map(n => `<button class="chip" data-new="${n}">+ ${n}</button>`).join('')}</div>${lists.map((l, n) => listView(l, n)).join('')}</section></div>`;
 }
 function guest(code) {
