@@ -102,6 +102,7 @@ The page calls `api/` relative to its own folder, so the same files work at both
 - **COMMIT TO MAIN AND PUSH IMMEDIATELY.** The moment a coherent change is done: commit, push. Small commits, directly to main. Pull before starting and before every push; resolve conflicts on the spot. No long-lived branches.
 - **NEVER `git stash`.**
 - **LIVE DATA ONLY. A scratch or empty instance is useless.** Build and run against the live shared data, backed up first.
+- **Experiments on the data itself run on a copy.** Restore the latest dump into its own database on VM 100 (named for the experiment) and point the VM 200 backend's `backend/.env` `DB_NAME` at it, then restart `tmp-alonovo-backend`. Set `DB_NAME` back to `alonovo_dev` when done. What should stay gets made in `alonovo_dev` through the admin or a management command, never copied across.
 - **Never keep a private copy of a fact the database already holds.** No data files in this repo.
 - **DO NOT drop, reset, or truncate the database.** Back up before a data change; restore from backup to undo (Alonovo `CLAUDE.md`, "Production VM").
 
