@@ -56,12 +56,16 @@ function iceSheet(k) {
   <ul class="awards">${(i.quotes || []).map(w => `<li><b>${esc(w.on)}</b><div>“${esc(w.q)}”<small><span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.by)} ↗</a></span></small></div></li>`).join('')}${(i.awards || []).map(w => `<li><b>${big(w.usd)}</b><div><q>${esc(w.what)}</q><small>${esc(w.from)} to ${esc(w.until)} <span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">usaspending.gov ↗</a></span></small></div></li>`).join('')}</ul>${iceAll()}</div></div>`);
 }
 const against = c => !c?.from && c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<div class="by">Compared with ${c.n2 - 1} others in ${esc(c.c)}</div>` : '';
-const doc = x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(new URL(x.u).hostname.replace('www.', ''))}${x.on ? ', ' + x.on.slice(0, 4) : ''} ↗</a>`;   // the document a finding was read from
-const finding = i => `<li>${i.s?.[0] ? `<a class="ev" href="${esc(i.s[0].u)}" target="_blank" rel="noopener" aria-label="Evidence">${chip(i.g, 'sm')}</a>` : chip(i.g, 'sm')}<div>${esc(i.t)}<small>${esc(i.n)} <span class="src">${(i.s || []).map(doc).join(' · ')}</span></small></div></li>`;
+const DOCS = [];                        // documents behind a grade with more than one, opened in a popup
+const ev = (g, docs, title) => !docs.length ? chip(g, 'sm') : docs.length === 1
+  ? `<a class="ev" href="${esc(docs[0].u)}" target="_blank" rel="noopener" aria-label="Source">${chip(g, 'sm')}</a>`
+  : `<button class="ev" data-docs="${DOCS.push({ title, docs }) - 1}" aria-label="Sources">${chip(g, 'sm')}</button>`;
+const docSheet = n => { const d = DOCS[n]; open(`<div class="sheet one"><div><h1>${esc(d.title)}</h1><ul class="docs">${d.docs.map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(new URL(x.u).hostname.replace('www.', ''))}${x.on ? ', ' + x.on.slice(0, 10) : ''} ↗</a></li>`).join('')}</ul></div></div>`); };
+const finding = i => `<li>${ev(i.g, i.s || [], i.t)}<div>${esc(i.t)}<small>${esc(i.n)}</small></div></li>`;
 const byGrade = (a, b) => a.g < b.g ? -1 : 1;
 // every finding is shown and counts; findings in the same group are shown together under the group's own grade
 const findings = c => `<ul class="finds">${[...c.v].sort(byGrade).map(v => v.i.length > 1
-  ? `<li class="grp"><div class="grp-head">${chip(v.g, 'sm')}<b>${esc(v.n)}</b></div><ul>${[...v.i].sort(byGrade).map(finding).join('')}</ul></li>`
+  ? `<li class="grp"><div class="grp-head">${ev(v.g, v.i.flatMap(i => i.s || []), v.n)}<b>${esc(v.n)}</b></div><ul>${[...v.i].sort(byGrade).map(finding).join('')}</ul></li>`
   : finding(v.i[0])).join('')}</ul>`;
 
 /* ---------- search: a kind of thing, a brand, or anything in a name ---------- */
@@ -228,7 +232,7 @@ const qUrl = q => location.pathname + (q ? '?' + new URLSearchParams({ q }) : ''
 function search(q) { state.q = q; $('#q').value = q; history.pushState(null, '', qUrl(q)); draw(); if ($('#sheet').open) $('#sheet').close(); scrollTo(0, 0); }
 const save = () => { store.set('lists', lists); store.set('cares', cares); };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep],[data-filter],[data-curve],[data-ice]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
+  const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep],[data-filter],[data-curve],[data-ice],[data-docs]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
   const d = b.dataset, two = s => s.split(':').map(Number);
   if (d.q) search(b.closest('.aisles') && state.q === d.q ? '' : d.q);   // an aisle toggles; a brand or grade button always goes to it
   else if ('all' in d) search('');
@@ -237,6 +241,7 @@ document.addEventListener('click', e => {
   else if (d.put) { const [n, id] = two(d.put), l = lists[n], at = l.i.findIndex(x => x.id === id); at < 0 ? l.i.push({ id }) : l.i.splice(at, 1); save(); b.setAttribute('aria-pressed', at < 0); document.querySelectorAll(`main [data-add="${id}"]`).forEach(x => x.setAttribute('aria-pressed', saved({ id }))); }
   else if (d.max) { state.max = +d.max; draw(); }
   else if (d.ice) iceSheet(d.ice);
+  else if (d.docs) docSheet(+d.docs);
   else if ('filter' in d) filters();
   else if (d.curve) { curve = d.curve === '1'; store.set('curve', curve); applyCurve(); draw(); filters(); }
   else if ('close' in d) $('#sheet').close();
