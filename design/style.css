@@ -15,8 +15,8 @@ header{background:linear-gradient(rgba(20,34,52,.22),rgba(20,34,52,.38)),url(img
 #q{flex:1;min-width:0;border:0;background:none;padding:13px 10px;font-size:18px;outline:0}#search:focus-within{box-shadow:0 0 0 3px var(--gold)}
 #listBtn{padding-right:4px}#listBtn,#scanBtn{color:var(--teal)}
 #tabs{display:flex;gap:4px;padding:0 14px;overflow-x:auto;scrollbar-width:none}
-#tabs a{padding:6px 14px 7px;text-decoration:none;font-weight:600;white-space:nowrap;border-radius:12px 12px 0 0}
-#tabs a[aria-current]{background:#fff;color:var(--teal)}#tabs .later{opacity:.6}
+#tabs a{padding:6px 14px 7px;text-decoration:none;color:var(--wash);font-weight:600;white-space:nowrap;border-radius:12px 12px 0 0}
+#tabs a[aria-current]{background:var(--wash);color:var(--teal)}#tabs .later{opacity:.6}
 #menu{position:fixed;inset:0 0 0 auto;width:min(320px,86vw);background:#fff;z-index:20;padding:18px 24px;overflow:auto;box-shadow:0 0 0 100vmax #1f334780}
 #menu a,#menu span{display:block;padding:11px 0;font-size:18px;font-weight:600;text-decoration:none}#menu span,footer span{color:#a19a90}
 #menu .icon{display:block;margin:0 -10px 0 auto}
