@@ -56,7 +56,8 @@ function iceSheet(k) {
   <ul class="awards">${(i.quotes || []).map(w => `<li><b>${esc(w.on)}</b><div>“${esc(w.q)}”<small><span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.by)} ↗</a></span></small></div></li>`).join('')}${(i.awards || []).map(w => `<li><b>${big(w.usd)}</b><div><q>${esc(w.what)}</q><small>${esc(w.from)} to ${esc(w.until)} <span class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">usaspending.gov ↗</a></span></small></div></li>`).join('')}</ul>${iceAll()}</div></div>`);
 }
 const against = c => !c?.from && c?.g && curve && c.n2 > 1 && !['Tobacco', 'Private prisons'].includes(c.c) ? `<div class="by">Compared with ${c.n2 - 1} others in ${esc(c.c)}</div>` : '';
-const finding = i => `<li>${chip(i.g, 'sm')}<div>${esc(i.t)}<small>${esc(i.n)} <span class="src" data-u="${esc(i.u.join(' '))}"></span></small></div></li>`;
+const doc = x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(new URL(x.u).hostname.replace('www.', ''))}${x.on ? ', ' + x.on.slice(0, 4) : ''} ↗</a>`;   // the document a finding was read from
+const finding = i => `<li>${i.s?.[0] ? `<a class="ev" href="${esc(i.s[0].u)}" target="_blank" rel="noopener" aria-label="Evidence">${chip(i.g, 'sm')}</a>` : chip(i.g, 'sm')}<div>${esc(i.t)}<small>${esc(i.n)} <span class="src">${(i.s || []).map(doc).join(' · ')}</span></small></div></li>`;
 const byGrade = (a, b) => a.g < b.g ? -1 : 1;
 // every finding is shown and counts; findings in the same group are shown together under the group's own grade
 const findings = c => `<ul class="finds">${[...c.v].sort(byGrade).map(v => v.i.length > 1
@@ -187,11 +188,6 @@ function guest(code) {
 
 /* ---------- opening a product, a list picker, the scanner ---------- */
 function open(html) { $('#sheet').innerHTML = `<button class="icon close" data-close aria-label="Close">${X}</button>` + html; if (!$('#sheet').open) $('#sheet').showModal(); $('#sheet').scrollTop = 0; }
-async function sources(c, el) {         // live links to where each finding came from
-  const r = await fetch(`${API}companies/${encodeURIComponent(c.k)}/claims/`); if (!r.ok) return;
-  const by = Object.fromEntries((await r.json()).map(x => [x.uri, x]));
-  el.querySelectorAll('[data-u]').forEach(s => { const x = s.dataset.u.split(' ').map(u => by[u]).find(x => x?.source_uri); if (x) s.innerHTML = `<a href="${esc(x.source_uri)}" target="_blank" rel="noopener" title="${esc(x.statement)}">${esc(new URL(x.source_uri).hostname.replace('www.', ''))}, ${esc((x.effective_date || '').slice(0, 4))} ↗</a>`; });
-}
 function product(p) {
   const c = company(p), o = owner(p), worse = c?.g && !good(c.g), swaps = worse ? order(D.items.filter(x => x.k === p.k && x.b !== p.b && rank(x) > rank(p) + .05 && (good(company(x)?.g) || facts(x).length))).slice(0, 6) : [];
   open(`<div class="sheet"><div><div class="pic">${picture(p)}</div>${p.cr ? `<div class="credit"><a href="${esc(p.cr.pg)}" target="_blank" rel="noopener">Photo: ${esc(p.cr.by)}</a>, ${p.cr.lu ? `<a href="${esc(p.cr.lu)}" target="_blank" rel="noopener">${esc(p.cr.li)}</a>` : esc(p.cr.li)}</div>` : ''}</div><div><h1>${esc(p.t)}</h1><div class="by">${esc(p.b)}</div>
@@ -200,9 +196,8 @@ function product(p) {
   ${p.l?.length ? `<div class="bar" style="margin-top:12px">${p.l.map(l => `<span class="fact">${esc(l)}</span>`).join('')}</div>` : ''}
   ${c ? `<div class="own">${chip(c.g)}<span>${esc(c.n)}${against(c)}${iceLabel(c)}</span></div>${o && o !== c ? `<div class="own" style="border:0;padding-top:10px">${chip(o.g)}<span>Owned by ${esc(o.n)}${iceLabel(o)}</span></div>` : ''}${findings(c)}<p><a href="${ALONOVO}/company/${encodeURIComponent(c.k)}" target="_blank" rel="noopener">All the data on Alonovo ↗</a></p>` : ''}
   </div></div>${swaps.length ? `<div style="padding:0 24px 24px"><h2 style="margin-top:0">Better ${esc(p.k)}</h2><div class="row">${swaps.map(card).join('')}</div></div>` : ''}`);
-  if (c) sources(c, $('#sheet'));
 }
-function companySheet(k) { const c = Object.values(D.companies).find(c => String(c.k) === k); open(`<div class="sheet one"><div><div class="own" style="border:0;padding:0">${chip(c.g, 'big')}<div><h1>${esc(c.n)}</h1>${against(c)}${iceLabel(c)}</div></div>${findings(c)}<p><a href="${ALONOVO}/company/${encodeURIComponent(c.k)}" target="_blank" rel="noopener">All the data on Alonovo ↗</a></p></div></div>`); sources(c, $('#sheet')); }
+function companySheet(k) { const c = Object.values(D.companies).find(c => String(c.k) === k); open(`<div class="sheet one"><div><div class="own" style="border:0;padding:0">${chip(c.g, 'big')}<div><h1>${esc(c.n)}</h1>${against(c)}${iceLabel(c)}</div></div>${findings(c)}<p><a href="${ALONOVO}/company/${encodeURIComponent(c.k)}" target="_blank" rel="noopener">All the data on Alonovo ↗</a></p></div></div>`); }
 function pick(id) { open(`<div class="sheet one"><div><h1>${esc(D.items[id].t)}</h1><div class="bar" style="margin-top:14px">${lists.map((l, n) => `<button class="chip" data-put="${n}:${id}" aria-pressed="${l.i.some(x => x.id === id)}">${esc(l.n)}</button>`).join('')}</div></div></div>`); }
 let cam;
 async function scanner() {
@@ -218,7 +213,6 @@ async function lookup(code) {
   if (!x.product) return $('#hit').innerHTML = `<p><a class="buy alt" target="_blank" rel="noopener" href="https://www.google.com/search?udm=28&q=${code}">${code} ↗</a></p>`;
   const c = x.company && D.companies[x.company.id], b = (x.product.brands || '').split(',')[0].trim(), kind = D.items.find(p => p.b.toLowerCase() === b.toLowerCase())?.k;
   $('#hit').innerHTML = `<section class="brand" style="margin-top:16px">${chip(c?.g, 'big')}<div><h1>${esc(x.product.name)}</h1><div class="by">${esc(c?.n || b)}</div>${c ? findings(c) : ''}</div></section>${kind ? ladder(kind, D.items.find(p => p.k === kind && p.b.toLowerCase() === b.toLowerCase())?.b) : ''}`;
-  if (c) sources(c, $('#hit'));
 }
 
 /* ---------- wiring ---------- */
