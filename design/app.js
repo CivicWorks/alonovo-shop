@@ -147,9 +147,14 @@ function aisles() {
   D.items.forEach(p => p.m && !pics.has(p.a) && pics.set(p.a, p.m));
   const circle = (a, m, on) => `<button data-q="${a}" aria-pressed="${on}"><img src="${esc(m)}" alt="" loading="lazy">${a}</button>`, picOf = a => pics.get(a) || pics.get(GROUPS[a]?.find(x => pics.has(x)));
   const now = [...Object.keys(GROUPS), ...pics.keys()].find(a => a.toLowerCase() === plain(state.q)), g = now && groupOf(now);
-  if (g) return `<div class="aisles">${filterCircle()}<button data-all><span class="all">${BACK}</span>All</button>${[g, ...GROUPS[g]].filter(picOf).map(a => circle(a, picOf(a), a === now)).join('')}</div>`;
-  return `<div class="aisles">${filterCircle()}${[...Object.keys(GROUPS), ...[...pics.keys()].filter(a => !groupOf(a))].map(a => circle(a, picOf(a), a === now)).join('')}</div>`;
+  return rail(filterCircle() + (g ? `<button data-all><span class="all">${BACK}</span>All</button>${[g, ...GROUPS[g]].filter(picOf).map(a => circle(a, picOf(a), a === now)).join('')}`
+    : [...Object.keys(GROUPS), ...[...pics.keys()].filter(a => !groupOf(a))].map(a => circle(a, picOf(a), a === now)).join('')));
 }
+// a carousel: thin arrows at the ends, each shown only while there is more to that side
+const NEXT = '<svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg>';
+const rail = html => `<div class="rail"><button class="arrow prev" data-slide="-1" aria-label="Scroll aisles left" hidden>${BACK}</button><div class="aisles">${html}</div><button class="arrow next" data-slide="1" aria-label="Scroll aisles right" hidden>${NEXT}</button></div>`;
+const arrows = () => document.querySelectorAll('.rail').forEach(r => { const a = r.querySelector('.aisles'); r.querySelector('.prev').hidden = a.scrollLeft < 4; r.querySelector('.next').hidden = a.scrollLeft + a.clientWidth > a.scrollWidth - 4; });
+document.addEventListener('scroll', e => e.target.classList?.contains('aisles') && arrows(), true); addEventListener('resize', arrows);
 const RAW = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F'];
 function bigBrands() {                  // All page: the 100 brands with the most products, best plain grade first (no category, so no curve)
   const by = new Map(); D.items.forEach(p => { const c = company(p) || ownerOf(p.b); if (!c?.p) return; const x = by.get(p.b) || { c, n: 0 }; x.n++; by.set(p.b, x); });
@@ -225,6 +230,7 @@ const PAGES = { shop, learn, guides, my, plan: planPage };
 function draw() {
   const h = location.hash.slice(1) || 'shop', page = h.split('=')[0].split('/')[0];
   $('#main').innerHTML = page === 'list' ? guest(h.slice(5)) : (PAGES[page] || shop)();
+  arrows();
   document.querySelectorAll('#tabs a').forEach(a => a.getAttribute('href') === '#' + (page === 'plan' ? 'shop' : page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
 // a search is a copyable address: /?q=cotton+bras (reload, back and shared links keep it)
@@ -233,10 +239,11 @@ const qUrl = q => location.pathname + (q ? '?' + new URLSearchParams({ q }) : ''
 function search(q) { state.q = q; $('#q').value = q; history.pushState(null, '', qUrl(q)); draw(); if ($('#sheet').open) $('#sheet').close(); scrollTo(0, 0); }
 const save = () => { store.set('lists', lists); store.set('cares', cares); };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep],[data-filter],[data-curve],[data-ice],[data-docs],[data-peers]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
+  const b = e.target.closest('[data-q],[data-all],[data-open],[data-add],[data-put],[data-max],[data-close],[data-care],[data-new],[data-drop],[data-share],[data-company],[data-keep],[data-filter],[data-curve],[data-ice],[data-docs],[data-peers],[data-slide]'); if (e.target === $('#sheet')) return $('#sheet').close(); if (!b) return;
   const d = b.dataset, two = s => s.split(':').map(Number);
   if (d.q) search(b.closest('.aisles') && state.q === d.q ? '' : d.q);   // an aisle toggles; a brand or grade button always goes to it
   else if ('all' in d) search('');
+  else if (d.slide) { const a = b.parentElement.querySelector('.aisles'); a.scrollBy({ left: d.slide * a.clientWidth * .8, behavior: 'smooth' }); }
   else if (d.open) product(D.items[d.open]);
   else if (d.add) pick(+d.add);
   else if (d.put) { const [n, id] = two(d.put), l = lists[n], at = l.i.findIndex(x => x.id === id); at < 0 ? l.i.push({ id }) : l.i.splice(at, 1); save(); b.setAttribute('aria-pressed', at < 0); document.querySelectorAll(`main [data-add="${id}"]`).forEach(x => x.setAttribute('aria-pressed', saved({ id }))); }

@@ -22,6 +22,7 @@ header{background:linear-gradient(rgba(20,34,52,.22),rgba(20,34,52,.38)),url(img
 #menu .icon{display:block;margin:0 -10px 0 auto}
 main{padding:18px 24px 48px;min-height:60vh}
 h1{font-size:28px;line-height:1.15;margin:4px 0 14px;font-weight:800;letter-spacing:-.02em}h2{font-size:21px;margin:30px 0 12px;font-weight:700}
+.rail{position:relative}.arrow{position:absolute;top:22px;z-index:1;width:30px;height:44px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.88);box-shadow:0 1px 4px rgba(31,51,71,.18);color:var(--ink);display:grid;place-items:center}.arrow[hidden]{display:none}.arrow svg{width:20px;height:20px;stroke-width:1.5}.arrow.prev{left:0}.arrow.next{right:0}
 .aisles{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
 .aisles button{background:none;border:0;padding:0;width:82px;flex:none;font-weight:600;font-size:14px;text-align:center}
 .aisles img{width:76px;height:76px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 6px;border:3px solid var(--line);background:#fff}
